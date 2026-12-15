@@ -156,14 +156,14 @@ func _yard(theme: LudoTheme, color: int) -> void:
 	var origin: Vector2 = spots[color]
 	var rect := Rect2(_origin + (origin + Vector2(0.55, 0.55)) * cell_size, Vector2.ONE * cell_size * 4.9)
 	var col: Color = theme.color_of(color)
-	# Light enough that the walnut grain still reads through the stain.
-	var stain := Color(col.r * 0.4 + 0.85, col.g * 0.4 + 0.62, col.b * 0.4 + 0.5)
-	WoodDraw.panel(self, rect, cell_size * 0.42, theme, false, stain)
+	WoodDraw.panel(self, rect, cell_size * 0.42, theme, false, Color(col.r, col.g, col.b, 0.66))
 	for slot in 4:
 		var at := pixel_for(color, -1, slot)
-		draw_circle(at + Vector2(0, cell_size * 0.04), cell_size * 0.4, Color(col.darkened(0.45), 0.95))
-		draw_circle(at, cell_size * 0.36, Color(col.darkened(0.32), 1.0))
-		draw_arc(at + Vector2(-cell_size * 0.06, -cell_size * 0.08), cell_size * 0.16, PI, TAU, 12, Color(1, 1, 1, 0.18), 2.0, true)
+		var hole := cell_size * 0.36
+		draw_circle(at + Vector2(0, hole * 0.18), hole, Color(0, 0, 0, 0.35))
+		draw_circle(at, hole, Color(col.darkened(0.48), 1.0))
+		draw_circle(at + Vector2(0, hole * 0.12), hole * 0.68, Color(col.darkened(0.62), 1.0))
+		draw_arc(at + Vector2(-hole * 0.08, -hole * 0.28), hole * 0.38, PI * 1.05, PI * 1.95, 10, Color(1, 1, 1, 0.4), 2.5, true)
 
 
 func _center(theme: LudoTheme) -> void:
@@ -219,7 +219,7 @@ func _layout_geometry() -> void:
 	var frame := size.x * 0.058
 	_origin = Vector2(frame, frame)
 	cell_size = (size.x - frame * 2.0) / 15.0
-	var pawn_h := cell_size * 1.55
+	var pawn_h := cell_size * 2.02
 	var pawn_w := pawn_h * 0.48
 	for pawn in pawns:
 		if pawn.size != Vector2(pawn_w, pawn_h):

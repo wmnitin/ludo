@@ -7,6 +7,8 @@ static func add_background(parent: Node) -> void:
 	bg.name = "Linen"
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.stretch_mode = TextureRect.STRETCH_TILE
+	bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	if theme != null:
 		bg.texture = theme.linen_texture
 	parent.add_child(bg)
@@ -59,28 +61,36 @@ static func panel(ci: CanvasItem, rect: Rect2, radius: float, theme: LudoTheme, 
 		body.position.y += 3.0
 		body.size.y -= 3.0
 	var shadow := body
-	shadow.position += Vector2(0, 10)
-	ci.draw_colored_polygon(rounded(shadow, radius), Color(theme.walnut_deep, 0.30))
+	shadow.position += Vector2(0, 8)
+	ci.draw_colored_polygon(rounded(shadow, radius), Color(theme.walnut_deep, 0.22))
 	if theme.walnut_texture != null:
-		_wood(ci, body, radius, theme.walnut_texture, tint)
+		_wood(ci, body, radius, theme.walnut_texture)
 	else:
 		ci.draw_colored_polygon(rounded(body, radius), theme.walnut)
-	var lip := body.grow(-3.0)
-	lip.size.y *= 0.22
-	ci.draw_colored_polygon(rounded(lip, maxf(4.0, radius - 3.0)), Color(1, 1, 1, 0.16))
-	var foot := Rect2(body.position + Vector2(8, body.size.y - 9), Vector2(body.size.x - 16, 7))
-	ci.draw_colored_polygon(rounded(foot, 4.0), Color(0, 0, 0, 0.18))
+	if tint.a > 0.01 and (tint.r < 0.98 or tint.g < 0.98 or tint.b < 0.98):
+		var glaze := Color(tint.r, tint.g, tint.b, clampf(tint.a, 0.0, 0.72))
+		ci.draw_colored_polygon(rounded(body, radius), glaze)
+	# Gentle light on the top edge and a shadow along the bottom. These do not move the grain.
+	var lip := Rect2(body.position + Vector2(10, 5), Vector2(body.size.x - 20, maxf(8.0, body.size.y * 0.08)))
+	ci.draw_colored_polygon(rounded(lip, 6.0), Color(1, 1, 1, 0.16))
+	var foot := Rect2(body.position + Vector2(10, body.size.y - 10), Vector2(body.size.x - 20, 8))
+	ci.draw_colored_polygon(rounded(foot, 5.0), Color(0, 0, 0, 0.16))
 
 
-static func _wood(ci: CanvasItem, rect: Rect2, radius: float, tex: Texture2D, tint: Color) -> void:
-	var pts := rounded(rect, radius, 6)
+static func _wood(ci: CanvasItem, rect: Rect2, radius: float, tex: Texture2D) -> void:
+	# 1 texel = 1 viewport pixel, so a 1024 photo stays at native density on a 1080-wide screen.
+	ci.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	ci.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+	var pts := rounded(rect, radius, 8)
 	var uvs := PackedVector2Array()
 	var cols := PackedColorArray()
+	var origin := ci.get_global_transform().origin
+	var tw := float(tex.get_width())
+	var th := float(tex.get_height())
 	for p in pts:
-		var uv := Vector2((p.x - rect.position.x) / rect.size.x, (p.y - rect.position.y) / rect.size.y)
-		uvs.append(uv)
-		var shade := lerpf(1.08, 0.9, uv.y)
-		cols.append(Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a))
+		var world := origin + p
+		uvs.append(Vector2(world.x / tw, world.y / th))
+		cols.append(Color.WHITE)
 	ci.draw_polygon(pts, cols, uvs, tex)
 
 
@@ -88,9 +98,23 @@ static func carved(ci: CanvasItem, font: Font, pos: Vector2, text: String, font_
 	if font_size < 8:
 		return
 	var dark := Color(shadow.r, shadow.g, shadow.b, minf(shadow.a, 1.0))
-	ci.draw_string(font, pos + Vector2(2, 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, dark)
-	ci.draw_string(font, pos + Vector2(-1.5, -1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, 0.28))
+	var o := maxf(1.6, float(font_size) * 0.045)
+	var offsets: Array[Vector2] = [
+		Vector2(-o, 0), Vector2(o, 0), Vector2(0, -o), Vector2(0, o),
+		Vector2(-o, -o), Vector2(o, -o), Vector2(-o, o), Vector2(o, o),
+	]
+	for d in offsets:
+		ci.draw_string(font, pos + d, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, dark)
 	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, fill)
+
+
+static func portrait(ci: CanvasItem, rect: Rect2, tex: Texture2D, theme: LudoTheme) -> void:
+	var center := rect.position + rect.size * 0.5
+	var rad := minf(rect.size.x, rect.size.y) * 0.5
+	ci.draw_circle(center, rad, theme.cream)
+	ci.draw_arc(center, maxf(2.0, rad - 2.0), 0.0, TAU, 36, theme.walnut, 3.0, true)
+	if tex != null:
+		ci.draw_texture_rect(tex, rect.grow(-3.0), false)
 
 
 static func plaque(ci: CanvasItem, rect: Rect2, theme: LudoTheme) -> void:

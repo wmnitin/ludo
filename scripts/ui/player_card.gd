@@ -36,20 +36,20 @@ func _draw() -> void:
 	WoodDraw.panel(self, Rect2(Vector2.ZERO, size), 18, theme, false)
 	if on:
 		draw_rect(Rect2(2, 2, size.x - 4, size.y - 4), Color(theme.cream, 0.18), false, 4.0)
-	var avatar := size.y * 0.62
-	var avatar_rect := Rect2(10, (size.y - avatar) * 0.5, avatar, avatar)
+	var avatar := size.y * 0.7
+	var avatar_rect := Rect2(8, (size.y - avatar) * 0.5, avatar, avatar)
 	if theme.avatar_textures.size() > seat.avatar:
-		draw_texture_rect(theme.avatar_textures[seat.avatar], avatar_rect, false)
+		WoodDraw.portrait(self, avatar_rect, theme.avatar_textures[seat.avatar], theme)
 	var font := Session.ui_font()
-	var name_size := int(clampf(size.y * 0.24, 18, 30))
-	WoodDraw.carved(self, font, Vector2(avatar_rect.end.x + 10, size.y * 0.46), seat.name, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
+	var name_size := int(clampf(size.y * 0.34, 34, 48))
+	WoodDraw.carved(self, font, Vector2(avatar_rect.end.x + 12, size.y * 0.42), seat.name, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	var tag := ""
 	if seat.controller == "bot":
 		tag = "Computer"
 	elif seat.controller == "human_local" and _one_human(state):
 		tag = "You"
 	if tag != "":
-		var tag_size := int(clampf(size.y * 0.16, 14, 20))
+		var tag_size := int(clampf(size.y * 0.22, 24, 34))
 		var pill_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size).x + 18
 		var pill := Rect2(avatar_rect.end.x + 10, size.y * 0.52, pill_w, tag_size + 8)
 		WoodDraw.fill(self, pill, pill.size.y * 0.45, theme.walnut_deep)

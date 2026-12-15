@@ -19,8 +19,11 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	var seg := _segment_rect()
 	if seg.has_point(event.position):
-		var local_x: float = event.position.x - seg.position.x
-		var index := clampi(int(local_x / (seg.size.x / 3.0)), 0, 2)
+		var index := 0
+		var pieces := _segment_pieces()
+		for i in pieces.size():
+			if (pieces[i] as Rect2).has_point(event.position):
+				index = i
 		mode = ["human_local", "bot", "off"][index]
 	elif event.position.x < seg.position.x:
 		player_name = Names.cycle(player_name, 1)
@@ -34,8 +37,15 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _segment_rect() -> Rect2:
-	var w := size.x * 0.48
-	return Rect2(size.x - w - 14.0, size.y * 0.2, w, size.y * 0.6)
+	var h := size.y * 0.42
+	var name_size := int(clampf(size.y * 0.22, 24, 34))
+	var font := Session.ui_font()
+	var name_w := 72.0
+	if font != null:
+		name_w = font.get_string_size(player_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
+	var avatar := size.y * 0.62
+	var left := 12.0 + size.y * 0.42 + 8.0 + avatar + 10.0 + name_w + 16.0
+	return Rect2(left, (size.y - h) * 0.5, maxf(180.0, size.x - left - 14.0), h)
 
 
 func _draw() -> void:
@@ -50,20 +60,65 @@ func _draw() -> void:
 	var avatar := size.y * 0.62
 	var avatar_rect := Rect2(pawn_rect.end.x + 8, (size.y - avatar) * 0.5, avatar, avatar)
 	if theme.avatar_textures.size() > seat_index and theme.avatar_textures[seat_index] != null:
-		draw_texture_rect(theme.avatar_textures[seat_index], avatar_rect, false)
+		WoodDraw.portrait(self, avatar_rect, theme.avatar_textures[seat_index], theme)
 	var font := Session.ui_font()
-	var name_size := int(clampf(size.y * 0.26, 22, 36))
-	WoodDraw.carved(self, font, Vector2(avatar_rect.end.x + 14, size.y * 0.64), player_name, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
+	var name_size := int(clampf(size.y * 0.22, 24, 34))
+	var name_baseline := (size.y + font.get_ascent(name_size) + font.get_descent(name_size)) * 0.5
+	WoodDraw.carved(self, font, Vector2(avatar_rect.end.x + 10, name_baseline), player_name, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	var seg := _segment_rect()
-	WoodDraw.fill(self, seg, seg.size.y * 0.45, theme.walnut_deep)
+	WoodDraw.fill(self, seg, seg.size.y * 0.5, theme.walnut_deep)
 	var current := 0 if mode == "human_local" else (1 if mode == "bot" else 2)
-	var font_size := int(clampf(seg.size.y * 0.38, 16, 28))
+	var font_size := _segment_font_size(seg)
+	var pieces := _segment_pieces()
 	for i in 3:
-		var piece := Rect2(seg.position.x + float(i) * seg.size.x / 3.0 + 4.0, seg.position.y + 4.0, seg.size.x / 3.0 - 8.0, seg.size.y - 8.0)
+		var piece: Rect2 = pieces[i]
 		var on := i == current
 		if on:
-			WoodDraw.fill(self, piece, piece.size.y * 0.45, theme.walnut_highlight)
+			WoodDraw.fill(self, piece, piece.size.y * 0.5, theme.cream)
 		var text := _MODES[i]
 		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		var pos := Vector2(piece.position.x + (piece.size.x - text_size.x) * 0.5, piece.position.y + (piece.size.y + text_size.y * 0.68) * 0.5)
-		draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.ink if on else theme.text_cream)
+		var baseline := piece.position.y + (piece.size.y + font.get_ascent(font_size) + font.get_descent(font_size)) * 0.5
+		var pos := Vector2(piece.position.x + (piece.size.x - text_size.x) * 0.5, baseline)
+		if on:
+			draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.ink)
+		else:
+			WoodDraw.carved(self, font, pos, text, font_size, theme.text_cream, Color(theme.walnut_deep, 0.9))
+
+
+func _segment_font_size(seg: Rect2) -> int:
+	var font := Session.ui_font()
+	var font_size := int(clampf(seg.size.y * 0.46, 20, 32))
+	if font == null:
+		return font_size
+	while font_size > 18:
+		var used := 0.0
+		for text in _MODES:
+			used += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 36.0
+		if used <= seg.size.x - 8.0:
+			return font_size
+		font_size -= 1
+	return font_size
+
+
+func _segment_pieces() -> Array[Rect2]:
+	var seg := _segment_rect()
+	var font := Session.ui_font()
+	var font_size := _segment_font_size(seg)
+	var widths: Array[float] = []
+	var used := 0.0
+	for text in _MODES:
+		var w := 80.0
+		if font != null:
+			w = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 36.0
+		widths.append(w)
+		used += w
+	var scale := 1.0
+	if used > seg.size.x - 8.0:
+		scale = (seg.size.x - 8.0) / used
+	var pieces: Array[Rect2] = []
+	var x := seg.position.x + 4.0
+	for i in 3:
+		var piece_w := widths[i] * scale
+		pieces.append(Rect2(x, seg.position.y + 4.0, piece_w, seg.size.y - 8.0))
+		x += piece_w
+	return pieces

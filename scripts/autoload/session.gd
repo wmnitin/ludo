@@ -94,8 +94,8 @@ func apply_font(node: Node) -> void:
 	if node is Label:
 		var label := node as Label
 		label.add_theme_font_override("font", face)
-		label.add_theme_constant_override("outline_size", 6)
-		label.add_theme_color_override("font_outline_color", Color(0.28, 0.14, 0.07, 0.72))
+		label.add_theme_constant_override("outline_size", 12)
+		label.add_theme_color_override("font_outline_color", Color(0.28, 0.14, 0.07, 0.9))
 	elif node is Button:
 		(node as Button).add_theme_font_override("font", face)
 	for child in node.get_children():

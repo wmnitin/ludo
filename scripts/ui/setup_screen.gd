@@ -147,11 +147,10 @@ func _draw_title() -> void:
 	WoodDraw.plaque(title, Rect2(Vector2.ZERO, title.size), Session.theme)
 	var font := Session.ui_font()
 	var text := "New Game"
-	var font_size := 56
+	var font_size := 64
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var pos := Vector2((title.size.x - text_size.x) * 0.5, title.size.y * 0.68)
-	title.draw_string(font, pos + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(Session.theme.walnut_deep, 0.45))
-	title.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Session.theme.text_cream)
+	WoodDraw.carved(title, font, pos, text, font_size, Session.theme.text_cream, Color(Session.theme.walnut_deep, 0.95))
 
 
 func _pick_diff(index: int) -> void:

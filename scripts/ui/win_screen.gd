@@ -86,20 +86,25 @@ func _layout() -> void:
 	var top := inset.y + 16.0
 	var bottom := vp.y - inset.w - 12.0
 	var avail := bottom - top
-	var button_h := clampf(avail * 0.09, 92.0, 120.0)
-	var hero_h := clampf(avail * 0.30, 220.0, 420.0)
-	var gap := 18.0
-	var places_h := avail - hero_h - button_h * 2.0 - gap * 3.0
+	var button_h := clampf(avail * 0.08, 96.0, 118.0)
+	var gap := 16.0
+	var row_h := 92.0
+	var places_h := row_h * 4.0 + gap * 3.0
+	var hero_h := minf(520.0, avail - places_h - button_h * 2.0 - gap * 3.0)
+	if hero_h < 340.0:
+		row_h = 78.0
+		places_h = row_h * 4.0 + gap * 3.0
+		hero_h = maxf(300.0, avail - places_h - button_h * 2.0 - gap * 3.0)
+	var block := hero_h + places_h + button_h * 2.0 + gap * 3.0
+	top += maxf(0.0, (avail - block) * 0.28)
 	var hero: Control = get_node("Hero")
 	hero.position = Vector2((vp.x - width) * 0.5, top)
 	hero.size = Vector2(width, hero_h)
 	var heading: Control = get_node("Heading")
-	heading.position = Vector2(hero.position.x, hero.position.y + hero_h * 0.48)
-	heading.size = Vector2(width, 84)
-	heading.add_theme_font_size_override("font_size", 64)
+	heading.visible = false
 	var places: Control = get_node("Places")
 	places.position = Vector2(hero.position.x, hero.position.y + hero_h + gap)
-	places.size = Vector2(width, maxf(180.0, places_h))
+	places.size = Vector2(width, places_h)
 	places.queue_redraw()
 	hero.queue_redraw()
 	var again: Control = get_node("Again")
@@ -119,12 +124,19 @@ func _draw_hero() -> void:
 	if state == null or state.ranks.is_empty():
 		return
 	var winner: MatchState.Seat = state.players[state.ranks[0]]
-	var avatar := hero.size.y * 0.46
+	var avatar := minf(hero.size.y * 0.42, 280.0)
 	if theme.avatar_textures.size() > winner.avatar and theme.avatar_textures[winner.avatar] != null:
-		hero.draw_texture_rect(theme.avatar_textures[winner.avatar], Rect2(28, 18, avatar, avatar), false)
+		WoodDraw.portrait(hero, Rect2(36, 28, avatar, avatar), theme.avatar_textures[winner.avatar], theme)
 	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
-		var ph := hero.size.y * 0.62
-		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(hero.size.x - ph * 0.55 - 28, 12, ph * 0.48, ph), false)
+		var ph := minf(hero.size.y * 0.55, 320.0)
+		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(hero.size.x - ph * 0.52 - 36, 24, ph * 0.48, ph), false)
+	_crown(hero, Vector2(hero.size.x * 0.5, 28 + avatar * 0.08), 46)
+	var font := Session.ui_font()
+	var title := "%s wins!" % winner.name
+	var font_size := 68
+	var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	var pos := Vector2((hero.size.x - text_size.x) * 0.5, 36.0 + avatar + font_size * 0.95)
+	WoodDraw.carved(hero, font, pos, title, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 
 
 func _draw_places() -> void:
@@ -133,20 +145,21 @@ func _draw_places() -> void:
 	if theme == null or state == null:
 		return
 	var count := maxi(state.ranks.size(), 1)
-	var gap := 10.0
+	var gap := 12.0
 	var row_h := (places.size.y - gap * float(count - 1)) / float(count)
 	var font := Session.ui_font()
+	var font_size := int(clampf(row_h * 0.42, 28, 40))
 	for place in state.ranks.size():
 		var seat: MatchState.Seat = state.players[state.ranks[place]]
 		var rect := Rect2(0, float(place) * (row_h + gap), places.size.x, row_h)
-		WoodDraw.panel(places, rect, 16, theme, false)
+		WoodDraw.panel(places, rect, minf(18.0, row_h * 0.35), theme, false)
 		var tag := "Computer" if seat.controller == "bot" else ""
-		var line := "%d   %s" % [place + 1, seat.name]
-		var font_size := int(clampf(row_h * 0.38, 20, 34))
-		WoodDraw.carved(places, font, Vector2(24, rect.position.y + row_h * 0.7), line, font_size, theme.text_cream, Color(theme.walnut_deep, 0.9))
+		var line := "%d    %s" % [place + 1, seat.name]
+		var baseline := rect.position.y + (row_h + font.get_ascent(font_size) + font.get_descent(font_size)) * 0.5
+		WoodDraw.carved(places, font, Vector2(28, baseline), line, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 		if tag != "":
-			var tag_size := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4)
-			WoodDraw.carved(places, font, Vector2(rect.size.x - tag_size.x - 24, rect.position.y + row_h * 0.68), tag, font_size - 2, theme.text_cream, Color(theme.walnut_deep, 0.95))
+			var tag_width := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4).x
+			WoodDraw.carved(places, font, Vector2(rect.size.x - tag_width - 28, baseline), tag, font_size - 4, theme.text_cream, Color(theme.walnut_deep, 0.95))
 
 
 func _process(delta: float) -> void:
@@ -162,6 +175,26 @@ func _process(delta: float) -> void:
 	var confetti := get_node_or_null("Confetti") as Control
 	if confetti != null:
 		confetti.queue_redraw()
+
+
+func _crown(ci: CanvasItem, center: Vector2, w: float) -> void:
+	var gold := Color("e2b04a")
+	var pts := PackedVector2Array([
+		center + Vector2(-w, w * 0.55),
+		center + Vector2(-w * 0.62, -w * 0.05),
+		center + Vector2(-w * 0.22, w * 0.28),
+		center + Vector2(0, -w * 0.5),
+		center + Vector2(w * 0.22, w * 0.28),
+		center + Vector2(w * 0.62, -w * 0.05),
+		center + Vector2(w, w * 0.55),
+	])
+	ci.draw_colored_polygon(pts, gold)
+	ci.draw_colored_polygon(PackedVector2Array([
+		center + Vector2(-w, w * 0.55),
+		center + Vector2(w, w * 0.55),
+		center + Vector2(w, w * 0.85),
+		center + Vector2(-w, w * 0.85),
+	]), gold.darkened(0.08))
 
 
 func _draw_confetti() -> void:

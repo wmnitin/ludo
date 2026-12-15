@@ -31,7 +31,7 @@ func _draw() -> void:
 		_draw_icon(rect, theme)
 		return
 	var font := Session.ui_font()
-	var font_size := int(clampf(size.y * 0.34, 26, 64))
+	var font_size := int(clampf(size.y * 0.36, 48, 66))
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var pos := Vector2((size.x - text_size.x) * 0.5, (size.y + text_size.y * 0.72) * 0.5)
 	if button_pressed:

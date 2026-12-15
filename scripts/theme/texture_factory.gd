@@ -15,12 +15,13 @@ static func fill(theme: LudoTheme) -> void:
 	theme.avatar_textures.clear()
 	for name in ["mia", "leo", "finn", "zoe"]:
 		theme.avatar_textures.append(_file("res://assets/theme/avatar_%s.png" % name))
-	var face := _file_font("res://assets/fonts/Fredoka.ttf")
+	# Fredoka.ttf is the Light master (weight 300). Variation coordinates were not
+	# sticking, so the UI loads a static Bold instance (weight 700) instead.
+	var face := _file_font("res://assets/fonts/Fredoka-Bold.ttf")
+	if face == null:
+		face = _file_font("res://assets/fonts/Fredoka.ttf")
 	if face != null:
-		var variation := FontVariation.new()
-		variation.base_font = face
-		variation.variation_opentype = {"wght": 700}
-		theme.ui_font = variation
+		theme.ui_font = face
 	if theme.linen_texture == null:
 		theme.linen_texture = _linen(theme)
 	if theme.walnut_texture == null:

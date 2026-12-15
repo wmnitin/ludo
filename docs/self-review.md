@@ -31,6 +31,19 @@ The owner-supplied walnut, linen, and green-screen pawn sheet are now the surfac
 
 First look at the new screenshots: the green pawn had been keyed out with the backdrop, player names were ink on walnut and disappeared, and the blue and green yards were too dark. Those three are fixed. A second look at home, setup, settings, mid-match, and win found the names readable, the die pips dark, the track still the 15×15 grid, and no script errors. Tests were run again: 604 checks, `ALL CHECKS PASSED`.
 
+## Pass 4 — grain, type, and yards (1.0.3)
+
+Compared the 1.0.2 screenshots with the approved board and setup mockups.
+
+- The walnut photo is sampled at 1 texel per viewport pixel and mirror-tiled, so the grain stays horizontal and straight. The old 0–1 stretch of a mirrored tile was what made the grain zigzag.
+- Yards are that wood under a 66% colour glaze, with carved holes. They read as red, green, yellow, and blue.
+- UI text uses a static Fredoka Bold (weight 700) file. The Light master plus a variation tag was still drawing the thin weight. Cream strings have a dark-brown outline.
+- Board pawns are about 1.3× larger, with a contact shadow.
+- Setup highlights are capsules sized to each word, with dark text on the cream pill. Avatar rings are a thin walnut stroke on cream.
+- Win place rows are short, with the line vertically centred. The winner plaque holds the avatar, a crown, the pawn, and “Mia wins!”.
+
+A second look at home, setup, settings, mid-match, and win: grain is straight, names and START are heavy, yards are coloured, and the Computer pill shows the whole word. 604 checks, `ALL CHECKS PASSED`.
+
 ## Still true
 
 The layout follows the approved mockups. The wood, cloth, and pawns are the supplied photographs, not a trace of the mockup images. This machine has no speaker and no phone, so the APK was checked with `aapt` (package, SDK, ABI, size), not installed.
