@@ -130,7 +130,8 @@ func _draw_hero() -> void:
 	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
 		var ph := minf(hero.size.y * 0.55, 320.0)
 		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(hero.size.x - ph * 0.52 - 36, 24, ph * 0.48, ph), false)
-	_crown(hero, Vector2(hero.size.x * 0.5, 28 + avatar * 0.08), 46)
+	var crown_w := 68.0
+	_crown(hero, Vector2(hero.size.x * 0.5, 20.0 + crown_w * 0.55), crown_w)
 	var font := Session.ui_font()
 	var title := "%s wins!" % winner.name
 	var font_size := 68

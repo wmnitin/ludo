@@ -36,16 +36,19 @@ func _gui_input(event: InputEvent) -> void:
 	accept_event()
 
 
+func _name_column() -> Rect2:
+	var avatar := size.y * 0.62
+	var left := 12.0 + size.y * 0.42 + 8.0 + avatar + 14.0
+	var col_w := clampf(size.x * 0.16, 108.0, 168.0)
+	var max_col := size.x - left - size.x * 0.46 - 36.0
+	col_w = minf(col_w, maxf(88.0, max_col))
+	return Rect2(left, 0.0, col_w, size.y)
+
+
 func _segment_rect() -> Rect2:
 	var h := size.y * 0.42
-	var name_size := int(clampf(size.y * 0.22, 24, 34))
-	var font := Session.ui_font()
-	var name_w := 72.0
-	if font != null:
-		name_w = font.get_string_size(player_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
-	var avatar := size.y * 0.62
-	var left := 12.0 + size.y * 0.42 + 8.0 + avatar + 10.0 + name_w + 16.0
-	return Rect2(left, (size.y - h) * 0.5, maxf(180.0, size.x - left - 14.0), h)
+	var left := _name_column().end.x + 22.0
+	return Rect2(left, (size.y - h) * 0.5, maxf(160.0, size.x - left - 14.0), h)
 
 
 func _draw() -> void:
@@ -63,8 +66,10 @@ func _draw() -> void:
 		WoodDraw.portrait(self, avatar_rect, theme.avatar_textures[seat_index], theme)
 	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.22, 24, 34))
+	var name_col := _name_column()
 	var name_baseline := (size.y + font.get_ascent(name_size) + font.get_descent(name_size)) * 0.5
-	WoodDraw.carved(self, font, Vector2(avatar_rect.end.x + 10, name_baseline), player_name, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
+	var fitted := _ellipsis(font, player_name, name_size, name_col.size.x - 8.0)
+	WoodDraw.carved(self, font, Vector2(name_col.position.x, name_baseline), fitted, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	var seg := _segment_rect()
 	WoodDraw.fill(self, seg, seg.size.y * 0.5, theme.walnut_deep)
 	var current := 0 if mode == "human_local" else (1 if mode == "bot" else 2)
@@ -83,6 +88,15 @@ func _draw() -> void:
 			draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.ink)
 		else:
 			WoodDraw.carved(self, font, pos, text, font_size, theme.text_cream, Color(theme.walnut_deep, 0.9))
+
+
+func _ellipsis(font: Font, text: String, font_size: int, max_w: float) -> String:
+	if font == null or font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x <= max_w:
+		return text
+	var cut := text
+	while cut.length() > 1 and font.get_string_size(cut + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_w:
+		cut = cut.substr(0, cut.length() - 1)
+	return cut + "…"
 
 
 func _segment_font_size(seg: Rect2) -> int:

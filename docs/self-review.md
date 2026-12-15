@@ -44,6 +44,10 @@ Compared the 1.0.2 screenshots with the approved board and setup mockups.
 
 A second look at home, setup, settings, mid-match, and win: grain is straight, names and START are heavy, yards are coloured, and the Computer pill shows the whole word. 604 checks, `ALL CHECKS PASSED`.
 
+## Pass 5 — fit and type on linen (1.0.4)
+
+The Computer pill on the bottom player cards stays inside the card with padding. Setup names sit in their own column, with an ellipsis if a name is long, and a gap before the You / Computer / Off control. Header, Leave base, and the ThinkPuff footer are solid dark brown on the linen, with no outline. The win crown is larger and sits fully on the plaque.
+
 ## Still true
 
 The layout follows the approved mockups. The wood, cloth, and pawns are the supplied photographs, not a trace of the mockup images. This machine has no speaker and no phone, so the APK was checked with `aapt` (package, SDK, ABI, size), not installed.

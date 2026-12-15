@@ -49,11 +49,18 @@ func _draw() -> void:
 	elif seat.controller == "human_local" and _one_human(state):
 		tag = "You"
 	if tag != "":
-		var tag_size := int(clampf(size.y * 0.22, 24, 34))
-		var pill_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size).x + 18
-		var pill := Rect2(avatar_rect.end.x + 10, size.y * 0.52, pill_w, tag_size + 8)
-		WoodDraw.fill(self, pill, pill.size.y * 0.45, theme.walnut_deep)
-		draw_string(font, Vector2(pill.position.x + 9, pill.position.y + tag_size), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size, theme.text_cream)
+		var tag_size := int(clampf(size.y * 0.2, 18, 30))
+		var pill_x := avatar_rect.end.x + 10.0
+		var max_w := maxf(36.0, size.x - 12.0 - pill_x)
+		while tag_size > 14 and font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size).x + 20.0 > max_w:
+			tag_size -= 1
+		var pill_w := minf(font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size).x + 20.0, max_w)
+		var pill_h := float(tag_size) + 10.0
+		var pill := Rect2(pill_x, minf(size.y * 0.52, size.y - pill_h - 8.0), pill_w, pill_h)
+		WoodDraw.fill(self, pill, pill.size.y * 0.5, theme.walnut_deep)
+		var text_w := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size).x
+		var baseline := pill.position.y + (pill.size.y + font.get_ascent(tag_size) + font.get_descent(tag_size)) * 0.5
+		draw_string(font, Vector2(pill.position.x + (pill.size.x - text_w) * 0.5, baseline), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, tag_size, theme.text_cream)
 	var pip := 8.0
 	var pip_x := size.x - 18.0 - 4.0 * (pip * 2.0)
 	for i in 4:

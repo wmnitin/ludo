@@ -53,6 +53,9 @@ func _build() -> void:
 	footer.add_theme_font_size_override("font_size", 28)
 	add_child(footer)
 	Session.apply_font(self)
+	footer.add_theme_constant_override("outline_size", 0)
+	if Session.theme != null:
+		footer.add_theme_color_override("font_color", Session.theme.ink)
 
 
 func _go(caption: String) -> void:

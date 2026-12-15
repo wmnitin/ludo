@@ -83,6 +83,8 @@ func _build() -> void:
 	_build_overlay("Pass", "Pass the phone", "Continue", _ack_pass)
 	_build_overlay("PauseOverlay", "Paused", "Resume", _close_pause)
 	Session.apply_font(self)
+	_plain_on_linen(_status)
+	_plain_on_linen(_rule)
 
 
 func _build_overlay(node_name: String, title: String, button_text: String, action: Callable) -> void:
@@ -129,6 +131,12 @@ func _build_overlay(node_name: String, title: String, button_text: String, actio
 		home.pressed.connect(_leave)
 		layer.add_child(home)
 	Session.apply_font(layer)
+
+
+func _plain_on_linen(label: Label) -> void:
+	label.add_theme_constant_override("outline_size", 0)
+	if Session.theme != null:
+		label.add_theme_color_override("font_color", Session.theme.ink)
 
 
 func _layout() -> void:

@@ -87,6 +87,9 @@ func _build() -> void:
 	start.pressed.connect(_on_start)
 	add_child(start)
 	Session.apply_font(self)
+	leave_label.add_theme_constant_override("outline_size", 0)
+	if Session.theme != null:
+		leave_label.add_theme_color_override("font_color", Session.theme.ink)
 	_refresh_hint()
 
 
