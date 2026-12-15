@@ -1,14 +1,33 @@
 class_name WoodDraw
 extends RefCounted
 
+static func add_background(parent: Node) -> void:
+	var theme: LudoTheme = Session.theme
+	var bg := TextureRect.new()
+	bg.name = "Linen"
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	if theme != null:
+		bg.texture = theme.linen_texture
+	parent.add_child(bg)
+	var shade := TextureRect.new()
+	shade.name = "Shade"
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	if theme != null:
+		shade.texture = theme.shade_texture
+	parent.add_child(shade)
+
+
 static func fit_linen(host: Control) -> void:
-	var linen := host.get_node_or_null("Linen") as Control
-	if linen == null:
-		return
-	linen.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	var vp := host.get_viewport_rect().size
-	linen.position = Vector2.ZERO
-	linen.size = vp
+	for node_name in ["Linen", "Shade"]:
+		var linen := host.get_node_or_null(node_name) as Control
+		if linen == null:
+			continue
+		linen.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		linen.position = Vector2.ZERO
+		linen.size = vp
 
 
 static func rounded(rect: Rect2, radius: float, steps := 5) -> PackedVector2Array:
@@ -42,10 +61,13 @@ static func panel(ci: CanvasItem, rect: Rect2, radius: float, theme: LudoTheme, 
 	var shadow := body
 	shadow.position.y += 8.0
 	ci.draw_colored_polygon(rounded(shadow, radius), Color(theme.walnut_deep, 0.28))
+	ci.draw_colored_polygon(rounded(body.grow(2.0), radius + 2.0), theme.walnut_deep)
 	ci.draw_colored_polygon(rounded(body, radius), theme.walnut)
-	var lip := body.grow(-3.0)
-	lip.size.y *= 0.45
-	ci.draw_colored_polygon(rounded(lip, maxf(4.0, radius - 4.0)), Color(theme.walnut_light, 0.35))
+	var lip := body.grow(-4.0)
+	lip.size.y *= 0.42
+	ci.draw_colored_polygon(rounded(lip, maxf(4.0, radius - 4.0)), Color(theme.walnut_light, 0.42))
+	var foot := Rect2(body.position + Vector2(6, body.size.y - 10), Vector2(body.size.x - 12, 8))
+	ci.draw_colored_polygon(rounded(foot, 4.0), Color(theme.walnut_deep, 0.35))
 	_grain(ci, body, theme)
 
 

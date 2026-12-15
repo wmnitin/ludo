@@ -3,6 +3,7 @@ extends Control
 
 signal exit_to_menu
 signal open_settings
+signal restart_match
 signal match_over(state: MatchState)
 
 var state: MatchState
@@ -42,14 +43,7 @@ func begin(match_state: MatchState) -> void:
 
 
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.name = "Linen"
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if Session.theme != null:
-		bg.texture = Session.theme.linen_texture
-		bg.stretch_mode = TextureRect.STRETCH_TILE
-	add_child(bg)
+	WoodDraw.add_background(self)
 	var pause := WoodButton.new()
 	pause.name = "Pause"
 	pause.glyph = "pause"
@@ -88,6 +82,7 @@ func _build() -> void:
 	move_child(tray, dice.get_index())
 	_build_overlay("Pass", "Pass the phone", "Continue", _ack_pass)
 	_build_overlay("PauseOverlay", "Paused", "Resume", _close_pause)
+	Session.apply_font(self)
 
 
 func _build_overlay(node_name: String, title: String, button_text: String, action: Callable) -> void:
@@ -123,16 +118,17 @@ func _build_overlay(node_name: String, title: String, button_text: String, actio
 	button.pressed.connect(action)
 	layer.add_child(button)
 	if node_name == "PauseOverlay":
-		var menu := WoodButton.new()
-		menu.name = "Menu"
-		menu.text = "Main menu"
-		menu.pressed.connect(_leave)
-		layer.add_child(menu)
-		var settings_button := WoodButton.new()
-		settings_button.name = "Settings"
-		settings_button.text = "Settings"
-		settings_button.pressed.connect(func() -> void: open_settings.emit())
-		layer.add_child(settings_button)
+		var restart := WoodButton.new()
+		restart.name = "Restart"
+		restart.text = "Restart"
+		restart.pressed.connect(_restart)
+		layer.add_child(restart)
+		var home := WoodButton.new()
+		home.name = "Home"
+		home.text = "Home"
+		home.pressed.connect(_leave)
+		layer.add_child(home)
+	Session.apply_font(layer)
 
 
 func _layout() -> void:
@@ -195,19 +191,21 @@ func _layout_overlay(node_name: String) -> void:
 	var width := minf(640.0, size.x - 120.0)
 	button.position = Vector2((size.x - width) * 0.5, size.y * 0.52)
 	button.size = Vector2(width, 100)
-	if layer.has_node("Menu"):
-		var menu: Control = layer.get_node("Menu")
-		menu.position = Vector2(button.position.x, button.position.y + 120)
-		menu.size = button.size
-		var settings_button: Control = layer.get_node("Settings")
-		settings_button.position = Vector2(button.position.x, menu.position.y + 120)
-		settings_button.size = button.size
+	if layer.has_node("Restart"):
+		var restart: Control = layer.get_node("Restart")
+		restart.position = Vector2(button.position.x, button.position.y + 120)
+		restart.size = button.size
+		var home: Control = layer.get_node("Home")
+		home.position = Vector2(button.position.x, restart.position.y + 120)
+		home.size = button.size
 
 
 func _draw_tray() -> void:
 	var tray: Control = get_node("Tray")
 	if Session.theme == null:
 		return
+	if dice != null:
+		tray.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tray.size).grow(8), 28), Color(dice.turn_color, 0.35))
 	WoodDraw.panel(tray, Rect2(Vector2.ZERO, tray.size), 22, Session.theme, false)
 
 
@@ -437,6 +435,9 @@ func _refresh() -> void:
 	if not _awaiting_move:
 		board.clear_moves(state)
 	var seat: MatchState.Seat = state.current_seat()
+	if Session.theme != null:
+		dice.turn_color = Session.theme.color_of(seat.color)
+		dice.queue_redraw()
 	if _status.text == "":
 		_status.text = "%s's turn" % seat.name
 	_rule.text = "Out on a 6" if state.rules.leave_base == RulesConfig.SIX_ONLY else "Out on 1 or 6"
@@ -497,7 +498,16 @@ func _bot_emoji(seat: MatchState.Seat) -> bool:
 	return seat.controller == "bot" and bool(Session.settings.get("emoji", true))
 
 
+func _restart() -> void:
+	_gen += 1
+	_paused = false
+	get_tree().paused = false
+	restart_match.emit()
+
+
 func _buzz(ms: int) -> void:
+	if not bool(Session.settings.get("vibrate", true)):
+		return
 	Input.vibrate_handheld(ms)
 
 

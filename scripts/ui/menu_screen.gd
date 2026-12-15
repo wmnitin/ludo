@@ -16,14 +16,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.name = "Linen"
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if Session.theme != null:
-		bg.texture = Session.theme.linen_texture
-		bg.stretch_mode = TextureRect.STRETCH_TILE
-	add_child(bg)
+	WoodDraw.add_background(self)
 
 	var gear := WoodButton.new()
 	gear.name = "Gear"
@@ -54,6 +47,7 @@ func _build() -> void:
 		footer.add_theme_color_override("font_color", Session.theme.walnut_dark)
 	footer.add_theme_font_size_override("font_size", 28)
 	add_child(footer)
+	Session.apply_font(self)
 
 
 func _go(caption: String) -> void:
@@ -77,26 +71,28 @@ func _layout() -> void:
 	var gear: Control = get_node("Gear")
 	gear.position = Vector2(vp.x - inset.z - 92, inset.y + 8)
 	gear.size = Vector2(76, 76)
-	var width := minf(820.0, vp.x - inset.x - inset.z - 80.0)
-	var plaque: Control = get_node("Plaque")
-	plaque.position = Vector2((vp.x - width) * 0.5, inset.y + vp.y * 0.1)
-	plaque.size = Vector2(width, 168)
+	var width := minf(880.0, vp.x - inset.x - inset.z - 72.0)
 	var buttons: Array[String] = ["Continue", "Play vs Computer", "Pass & Play", "Settings"]
-	var y := plaque.position.y + plaque.size.y + 54.0
-	var gap := 26.0
 	var shown := 0
 	for name in buttons:
 		if get_node(name).visible:
 			shown += 1
-	var avail := vp.y - inset.w - 80.0 - y
-	var height := minf(118.0, maxf(84.0, (avail - gap * float(shown - 1)) / float(maxi(shown, 1))))
+	var plaque_h := 230.0
+	var button_h := 210.0
+	var gap := 36.0
+	var block := plaque_h + gap + float(shown) * button_h + float(maxi(shown - 1, 0)) * gap
+	var y := inset.y + maxf(78.0, (vp.y - inset.y - inset.w - block) * 0.36)
+	var plaque: Control = get_node("Plaque")
+	plaque.position = Vector2((vp.x - width) * 0.5, y)
+	plaque.size = Vector2(width, plaque_h)
+	y += plaque_h + gap
 	for name in buttons:
 		var button: Control = get_node(name)
 		if not button.visible:
 			continue
 		button.position = Vector2((vp.x - width) * 0.5, y)
-		button.size = Vector2(width, height)
-		y += height + gap
+		button.size = Vector2(width, button_h)
+		y += button_h + gap
 	var footer: Control = get_node("Footer")
 	footer.position = Vector2(0, vp.y - inset.w - 56)
 	footer.size = Vector2(vp.x, 40)
@@ -108,9 +104,9 @@ func _draw_plaque() -> void:
 	if theme == null:
 		return
 	WoodDraw.plaque(plaque, Rect2(Vector2.ZERO, plaque.size), theme)
-	var font := ThemeDB.fallback_font
+	var font := Session.ui_font()
 	var title := "LUDO"
-	var font_size := 78
+	var font_size := maxi(int(plaque.size.y * 0.4), 28)
 	var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var x := (plaque.size.x - text_size.x) * 0.5
 	var baseline := plaque.size.y * 0.66

@@ -54,7 +54,7 @@ The script checks the 15×15 board, both leave-base settings, captures, safe squ
 ALL CHECKS PASSED
 ```
 
-Screenshots of the flow:
+Screenshots of the flow (home, setup, settings, mid-match, win):
 
 ```bash
 godot --path . -- --shots

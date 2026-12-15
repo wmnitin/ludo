@@ -6,16 +6,45 @@ extends RefCounted
 
 
 static func fill(theme: LudoTheme) -> void:
+	theme.linen_texture = _file("res://assets/theme/linen.png")
+	theme.shade_texture = _file("res://assets/theme/linen_shade.png")
+	theme.walnut_texture = _file("res://assets/theme/walnut.png")
+	theme.pawn_textures.clear()
+	for name in ["red", "green", "yellow", "blue"]:
+		theme.pawn_textures.append(_file("res://assets/theme/pawn_%s.png" % name))
+	theme.avatar_textures.clear()
+	for name in ["mia", "leo", "finn", "zoe"]:
+		theme.avatar_textures.append(_file("res://assets/theme/avatar_%s.png" % name))
+	var face := _file_font("res://assets/fonts/Fredoka.ttf")
+	if face != null:
+		var variation := FontVariation.new()
+		variation.base_font = face
+		variation.variation_opentype = {"wght": 560}
+		theme.ui_font = variation
 	if theme.linen_texture == null:
 		theme.linen_texture = _linen(theme)
 	if theme.walnut_texture == null:
 		theme.walnut_texture = _walnut(theme)
-	if theme.pawn_textures.is_empty():
+	if theme.pawn_textures.is_empty() or theme.pawn_textures[0] == null:
+		theme.pawn_textures.clear()
 		for i in 4:
 			theme.pawn_textures.append(_pawn(theme.color_of(i)))
-	if theme.avatar_textures.is_empty():
+	if theme.avatar_textures.is_empty() or theme.avatar_textures[0] == null:
+		theme.avatar_textures.clear()
 		for i in 4:
 			theme.avatar_textures.append(_avatar(i, theme))
+
+
+static func _file(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
+
+
+static func _file_font(path: String) -> Font:
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
 
 
 static func _linen(theme: LudoTheme) -> Texture2D:

@@ -5,6 +5,7 @@ signal roll_requested
 
 var face := 1
 var armed := false
+var turn_color := Color(0.77, 0.44, 0.24)
 var _spinning := false
 
 const _PIPS: Array = [
@@ -15,9 +16,6 @@ const _PIPS: Array = [
 	[Vector2(0.28, 0.28), Vector2(0.72, 0.28), Vector2(0.28, 0.72), Vector2(0.72, 0.72)],
 	[Vector2(0.28, 0.28), Vector2(0.72, 0.28), Vector2(0.5, 0.5), Vector2(0.28, 0.72), Vector2(0.72, 0.72)],
 	[Vector2(0.28, 0.24), Vector2(0.72, 0.24), Vector2(0.28, 0.5), Vector2(0.72, 0.5), Vector2(0.28, 0.76), Vector2(0.72, 0.76)],
-]
-const _PIP_COLORS: Array[Color] = [
-	Color("d94b3d"), Color("3aa24f"), Color("e6b423"), Color("3b8fd0"), Color("f7f1e6"), Color("6e4124"),
 ]
 
 
@@ -54,15 +52,17 @@ func animate_to(value: int) -> void:
 		Session.audio.play("roll")
 	var spinner := RandomNumberGenerator.new()
 	spinner.randomize()
-	for i in 9:
+	for i in 10:
 		face = spinner.randi_range(1, 6)
-		rotation = spinner.randf_range(-0.22, 0.22)
+		rotation = spinner.randf_range(-0.45, 0.45)
+		scale = Vector2(1.0 + spinner.randf_range(-0.06, 0.08), 1.0 + spinner.randf_range(-0.08, 0.06))
 		queue_redraw()
-		await get_tree().create_timer(0.045 + float(i) * 0.012).timeout
+		await get_tree().create_timer(0.04 + float(i) * 0.014).timeout
 		if not is_instance_valid(self):
 			return
 	face = clampi(value, 1, 6)
 	rotation = 0.0
+	scale = Vector2.ONE
 	_spinning = false
 	queue_redraw()
 
@@ -71,13 +71,17 @@ func _draw() -> void:
 	var theme := Session.theme
 	if theme == null:
 		return
-	var rect := Rect2(Vector2.ZERO, size)
-	WoodDraw.fill(self, rect, size.x * 0.18, theme.walnut_light)
-	var inner := rect.grow(-size.x * 0.1)
-	WoodDraw.fill(self, inner, size.x * 0.14, theme.cream)
-	var pip_r := inner.size.x * 0.11
+	var rect := Rect2(Vector2(size.x * 0.06, size.y * 0.08), size * 0.86)
+	# Turn glow sits behind the cube.
+	draw_circle(size * 0.5, size.x * 0.48, Color(turn_color, 0.45 if armed else 0.22))
+	draw_colored_polygon(WoodDraw.rounded(rect.grow(size.x * 0.04), size.x * 0.16), theme.walnut_dark)
+	draw_colored_polygon(WoodDraw.rounded(rect, size.x * 0.14), Color("f3e2c4"))
+	var sheen := Rect2(rect.position + Vector2(size.x * 0.08, size.y * 0.06), Vector2(rect.size.x * 0.55, rect.size.y * 0.28))
+	draw_colored_polygon(WoodDraw.rounded(sheen, size.x * 0.08), Color(1, 1, 1, 0.35))
+	var pip_r := rect.size.x * 0.075
 	var spots: Array = _PIPS[clampi(face, 1, 6)]
-	for i in spots.size():
-		var spot: Vector2 = spots[i]
-		var at := inner.position + Vector2(spot.x * inner.size.x, spot.y * inner.size.y)
-		draw_circle(at, pip_r, _PIP_COLORS[i % _PIP_COLORS.size()])
+	for spot in spots:
+		var at: Vector2 = rect.position + Vector2(float(spot.x) * rect.size.x, float(spot.y) * rect.size.y)
+		draw_circle(at + Vector2(1.2, 1.4), pip_r, Color(theme.walnut_deep, 0.35))
+		draw_circle(at, pip_r, theme.walnut_deep)
+		draw_circle(at + Vector2(-pip_r * 0.25, -pip_r * 0.25), pip_r * 0.28, Color(1, 1, 1, 0.35))

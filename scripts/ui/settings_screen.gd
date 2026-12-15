@@ -15,14 +15,7 @@ func _ready() -> void:
 
 
 func _build() -> void:
-	var bg := TextureRect.new()
-	bg.name = "Linen"
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if Session.theme != null:
-		bg.texture = Session.theme.linen_texture
-		bg.stretch_mode = TextureRect.STRETCH_TILE
-	add_child(bg)
+	WoodDraw.add_background(self)
 	var back_button := WoodButton.new()
 	back_button.name = "Back"
 	back_button.glyph = "back"
@@ -39,6 +32,7 @@ func _build() -> void:
 	_rows = [
 		{"key": "sfx", "label": "Sound effects"},
 		{"key": "music", "label": "Music"},
+		{"key": "vibrate", "label": "Vibration"},
 		{"key": "emoji", "label": "Computer reactions"},
 		{"key": "speed", "label": "Pawn speed", "choices": ["Slow", "Normal", "Fast"]},
 		{"key": "leave_base", "label": "Leave base", "choices": ["6 only", "1 or 6"]},
@@ -54,13 +48,14 @@ func _build() -> void:
 		add_child(row)
 	var note := Label.new()
 	note.name = "Note"
-	note.text = "Rule changes apply to the next match.\nLudo 1.0.0  ·  ThinkPuff Games"
+	note.text = "Rule changes apply to the next match.\nLudo 1.0.1  ·  ThinkPuff Games"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_size_override("font_size", 22)
 	if Session.theme != null:
 		note.add_theme_color_override("font_color", Session.theme.walnut_dark)
 	add_child(note)
+	Session.apply_font(self)
 
 
 func _layout() -> void:
@@ -97,7 +92,7 @@ func _draw_row(index: int) -> void:
 		return
 	WoodDraw.panel(row, Rect2(Vector2.ZERO, row.size), 16, theme, false)
 	var spec: Dictionary = _rows[index]
-	var font := ThemeDB.fallback_font
+	var font := Session.ui_font()
 	row.draw_string(font, Vector2(24, row.size.y * 0.64), str(spec.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, theme.text_cream)
 	var value := _value_text(spec)
 	var value_size := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 26)

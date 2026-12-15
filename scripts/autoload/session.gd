@@ -20,6 +20,7 @@ func _ready() -> void:
 		"finish_mode": RulesConfig.FULL_PLACEMENT,
 		"three_sixes": false,
 		"emoji": true,
+		"vibrate": true,
 	}
 	var saved := GameSave.read_settings()
 	for key in saved.keys():
@@ -80,6 +81,22 @@ func has_match() -> bool:
 
 func clear_match() -> void:
 	GameSave.clear_match()
+
+
+func ui_font() -> Font:
+	if theme != null and theme.ui_font != null:
+		return theme.ui_font
+	return ThemeDB.fallback_font
+
+
+func apply_font(node: Node) -> void:
+	var face := ui_font()
+	if node is Label:
+		(node as Label).add_theme_font_override("font", face)
+	elif node is Button:
+		(node as Button).add_theme_font_override("font", face)
+	for child in node.get_children():
+		apply_font(child)
 
 
 func remember_setup(specs: Array) -> void:

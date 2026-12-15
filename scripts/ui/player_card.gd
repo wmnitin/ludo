@@ -40,7 +40,7 @@ func _draw() -> void:
 	var avatar_rect := Rect2(10, (size.y - avatar) * 0.5, avatar, avatar)
 	if theme.avatar_textures.size() > seat.avatar:
 		draw_texture_rect(theme.avatar_textures[seat.avatar], avatar_rect, false)
-	var font := ThemeDB.fallback_font
+	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.24, 18, 30))
 	draw_string(font, Vector2(avatar_rect.end.x + 10, size.y * 0.42), seat.name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, theme.ink)
 	var tag := ""

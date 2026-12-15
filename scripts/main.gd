@@ -31,6 +31,7 @@ func show_game(state: MatchState) -> void:
 	var game := GameScreen.new()
 	game.exit_to_menu.connect(show_menu)
 	game.open_settings.connect(_open_settings)
+	game.restart_match.connect(_replay)
 	game.match_over.connect(_on_match_over)
 	_swap(game)
 	game.begin(state)
@@ -112,15 +113,23 @@ func _shots() -> void:
 	setup.leave_base = RulesConfig.ONE_OR_SIX
 	for row in setup.rows:
 		row.queue_redraw()
+	setup._sync_bars()
 	setup._refresh_hint()
 	await _settle()
 	await _snap("02-setup")
+	_open_settings()
+	await _settle()
+	await _snap("03-settings")
+	for child in get_children():
+		if child is SettingsScreen:
+			child.queue_free()
+	await get_tree().process_frame
 	show_game(_demo_state())
 	await _settle()
-	await _snap("03-game")
+	await _snap("04-game")
 	show_win(_demo_win())
 	await _settle()
-	await _snap("04-win")
+	await _snap("05-win")
 	get_tree().quit()
 
 

@@ -118,9 +118,20 @@ func _draw() -> void:
 	if theme == null or size.x < 20.0:
 		return
 	_layout_geometry()
-	var shadow := Rect2(10, 14, size.x - 8, size.y - 8)
-	draw_colored_polygon(WoodDraw.rounded(shadow, 28), Color(theme.walnut_deep, 0.25))
-	WoodDraw.panel(self, Rect2(Vector2.ZERO, size), 26, theme, false)
+	# Soft contact shadow on the linen.
+	for i in 5:
+		var spread := 8.0 + float(i) * 5.0
+		var shadow := Rect2(spread * 0.3, 16.0 + float(i) * 2.0, size.x - spread * 0.2, size.y - 8.0)
+		draw_colored_polygon(WoodDraw.rounded(shadow, 36), Color(theme.walnut_deep, 0.05))
+	# Thick bevelled walnut frame. The 15×15 grid sits inside it.
+	var board := Rect2(Vector2.ZERO, size)
+	draw_colored_polygon(WoodDraw.rounded(board.grow(3), 34), theme.walnut_deep)
+	draw_colored_polygon(WoodDraw.rounded(board, 30), theme.walnut)
+	var top_lip := Rect2(8, 6, size.x - 16, size.y * 0.22)
+	draw_colored_polygon(WoodDraw.rounded(top_lip, 24), Color(theme.walnut_light, 0.28))
+	var bottom_lip := Rect2(10, size.y - 18, size.x - 20, 12)
+	draw_colored_polygon(WoodDraw.rounded(bottom_lip, 6), Color(theme.walnut_deep, 0.45))
+	WoodDraw._grain(self, board, theme)
 	for color in 4:
 		_yard(theme, color)
 	for index in BoardGeometry.TRACK.size():
@@ -128,20 +139,21 @@ func _draw() -> void:
 		var fill := theme.cream if index % 2 == 0 else theme.inlay
 		var start := BoardGeometry.START_INDEX.find(index)
 		if start >= 0:
-			fill = theme.color_of(start).lerp(theme.cream, 0.25)
-		_tile(cell, fill, theme.cream_shadow)
+			fill = theme.color_of(start).lerp(theme.cream, 0.42)
+		_tile(cell, fill, theme.walnut.lerp(theme.cream_shadow, 0.35))
 		if _highlight.has(cell):
 			_ring(cell, theme.walnut_highlight)
 		if BoardGeometry.is_star(index):
 			var c := _center_of(cell)
-			draw_colored_polygon(WoodDraw.star(c, cell_size * 0.28, cell_size * 0.12), theme.star)
+			draw_colored_polygon(WoodDraw.star(c + Vector2(0.6, 1.0), cell_size * 0.26, cell_size * 0.11), theme.walnut_dark)
+			draw_colored_polygon(WoodDraw.star(c, cell_size * 0.24, cell_size * 0.1), theme.star)
 		if start >= 0:
 			_arrow(cell, start, theme)
 	for color in 4:
 		for step in 5:
 			var home: Vector2i = BoardGeometry.HOME[color][step]
-			var tint: Color = theme.color_of(color).lerp(theme.cream, 0.35)
-			_tile(home, tint, theme.color_of(color).darkened(0.15))
+			var tint: Color = theme.color_of(color).lerp(theme.cream, 0.28)
+			_tile(home, tint, theme.color_of(color).darkened(0.22))
 			if _highlight.has(home):
 				_ring(home, theme.cream)
 	_center(theme)
@@ -150,34 +162,50 @@ func _draw() -> void:
 func _yard(theme: LudoTheme, color: int) -> void:
 	var spots: Array[Vector2] = [Vector2(0, 0), Vector2(9, 0), Vector2(9, 9), Vector2(0, 9)]
 	var origin: Vector2 = spots[color]
-	var rect := Rect2(_origin + (origin + Vector2(0.45, 0.45)) * cell_size, Vector2.ONE * cell_size * 5.1)
+	var rect := Rect2(_origin + (origin + Vector2(0.55, 0.55)) * cell_size, Vector2.ONE * cell_size * 4.9)
 	var col: Color = theme.color_of(color)
-	draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.45), col.darkened(0.08))
-	var inner := rect.grow(-cell_size * 0.12)
-	draw_colored_polygon(WoodDraw.rounded(inner, cell_size * 0.38), col)
+	draw_colored_polygon(WoodDraw.rounded(rect.grow(cell_size * 0.06), cell_size * 0.5), col.darkened(0.28))
+	draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.42), col.darkened(0.08))
+	var inner := rect.grow(-cell_size * 0.1)
+	draw_colored_polygon(WoodDraw.rounded(inner, cell_size * 0.36), col)
+	var sheen := Rect2(inner.position + Vector2(cell_size * 0.15, cell_size * 0.12), Vector2(inner.size.x * 0.7, inner.size.y * 0.28))
+	draw_colored_polygon(WoodDraw.rounded(sheen, cell_size * 0.2), Color(1, 1, 1, 0.1))
 	for slot in 4:
 		var at := pixel_for(color, -1, slot)
-		draw_circle(at, cell_size * 0.42, Color(col.darkened(0.28), 0.55))
+		draw_circle(at + Vector2(0, cell_size * 0.04), cell_size * 0.4, Color(col.darkened(0.45), 0.95))
+		draw_circle(at, cell_size * 0.36, Color(col.darkened(0.32), 1.0))
+		draw_arc(at + Vector2(-cell_size * 0.06, -cell_size * 0.08), cell_size * 0.16, PI, TAU, 12, Color(1, 1, 1, 0.18), 2.0, true)
 
 
 func _center(theme: LudoTheme) -> void:
-	var tl := _origin + Vector2(6.15, 6.15) * cell_size
-	var tr := _origin + Vector2(8.85, 6.15) * cell_size
-	var br := _origin + Vector2(8.85, 8.85) * cell_size
-	var bl := _origin + Vector2(6.15, 8.85) * cell_size
+	var tl := _origin + Vector2(6.2, 6.2) * cell_size
+	var tr := _origin + Vector2(8.8, 6.2) * cell_size
+	var br := _origin + Vector2(8.8, 8.8) * cell_size
+	var bl := _origin + Vector2(6.2, 8.8) * cell_size
 	var c := _origin + Vector2(7.5, 7.5) * cell_size
-	draw_colored_polygon(PackedVector2Array([tl, tr, c]), theme.pawn_green)
-	draw_colored_polygon(PackedVector2Array([tr, br, c]), theme.pawn_yellow)
-	draw_colored_polygon(PackedVector2Array([br, bl, c]), theme.pawn_blue)
-	draw_colored_polygon(PackedVector2Array([bl, tl, c]), theme.pawn_red)
+	_tri(tl, tr, c, theme.pawn_green)
+	_tri(tr, br, c, theme.pawn_yellow)
+	_tri(br, bl, c, theme.pawn_blue)
+	_tri(bl, tl, c, theme.pawn_red)
+
+
+func _tri(a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
+	var mid := (a + b + c) / 3.0
+	var inset_a := a.lerp(mid, 0.06)
+	var inset_b := b.lerp(mid, 0.06)
+	var inset_c := c.lerp(mid, 0.06)
+	draw_colored_polygon(PackedVector2Array([a, b, c]), color.darkened(0.28))
+	draw_colored_polygon(PackedVector2Array([inset_a, inset_b, inset_c]), color)
 
 
 func _tile(cell: Vector2i, fill: Color, edge: Color) -> void:
-	var gap := cell_size * 0.1
+	var gap := cell_size * 0.14
 	var rect := Rect2(_origin + Vector2(cell) * cell_size + Vector2(gap, gap) * 0.5, Vector2.ONE * (cell_size - gap))
-	var back := rect.grow(1.0)
-	draw_colored_polygon(WoodDraw.rounded(back, cell_size * 0.12), edge)
-	draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.1), fill)
+	draw_colored_polygon(WoodDraw.rounded(rect.grow(1.5), cell_size * 0.16), edge)
+	draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.14), fill)
+	var inset := rect.grow(-1.5)
+	inset.size.y *= 0.28
+	draw_colored_polygon(WoodDraw.rounded(inset, cell_size * 0.08), Color(1, 1, 1, 0.18))
 
 
 func _ring(cell: Vector2i, color: Color) -> void:
@@ -199,7 +227,7 @@ func _center_of(cell: Vector2i) -> Vector2:
 
 
 func _layout_geometry() -> void:
-	var frame := size.x * 0.03
+	var frame := size.x * 0.058
 	_origin = Vector2(frame, frame)
 	cell_size = (size.x - frame * 2.0) / 15.0
 	var pawn_w := cell_size * 0.92
