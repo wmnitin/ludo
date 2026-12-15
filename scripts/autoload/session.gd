@@ -1,0 +1,87 @@
+extends Node
+
+## Settings, theme, audio, and the in-progress match. Presentation is skipped
+## when the rules tests run headless.
+
+var theme: LudoTheme
+var audio: AudioBank
+var settings := {}
+var last_specs: Array = []
+var shots := false
+
+
+func _ready() -> void:
+	shots = "--shots" in OS.get_cmdline_user_args()
+	settings = {
+		"sfx": true,
+		"music": true,
+		"speed": 1,
+		"leave_base": RulesConfig.SIX_ONLY,
+		"finish_mode": RulesConfig.FULL_PLACEMENT,
+		"three_sixes": false,
+		"emoji": true,
+	}
+	var saved := GameSave.read_settings()
+	for key in saved.keys():
+		if key == "last_specs" and typeof(saved[key]) == TYPE_ARRAY:
+			last_specs = saved[key]
+		elif settings.has(key):
+			settings[key] = saved[key]
+	if DisplayServer.get_name() == "headless":
+		return
+	theme = LudoTheme.cozy()
+	TextureFactory.fill(theme)
+	audio = AudioBank.new()
+	audio.sfx_on = bool(settings.sfx)
+	audio.music_on = bool(settings.music) and not shots
+	add_child(audio)
+
+
+func save_settings() -> void:
+	var data := settings.duplicate(true)
+	data["last_specs"] = last_specs.duplicate(true)
+	GameSave.write_settings(data)
+
+
+func rules_from_settings() -> RulesConfig:
+	var rules := RulesConfig.new()
+	rules.leave_base = int(settings.get("leave_base", RulesConfig.SIX_ONLY))
+	rules.finish_mode = int(settings.get("finish_mode", RulesConfig.FULL_PLACEMENT))
+	rules.three_sixes_forfeit = bool(settings.get("three_sixes", false))
+	return rules
+
+
+func step_time() -> float:
+	match int(settings.get("speed", 1)):
+		0:
+			return 0.2
+		2:
+			return 0.065
+		_:
+			return 0.115
+
+
+func save_match(state: MatchState) -> void:
+	if shots:
+		return
+	if state == null or state.phase == MatchState.PHASE_OVER:
+		GameSave.clear_match()
+		return
+	GameSave.write_match(state)
+
+
+func load_match() -> MatchState:
+	return GameSave.read_match()
+
+
+func has_match() -> bool:
+	return GameSave.has_match()
+
+
+func clear_match() -> void:
+	GameSave.clear_match()
+
+
+func remember_setup(specs: Array) -> void:
+	last_specs = specs.duplicate(true)
+	save_settings()

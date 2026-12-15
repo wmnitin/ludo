@@ -1,0 +1,20 @@
+# Godot cache and import sidecars
+.godot/
+*.import
+*.translation
+*.uid
+
+# Export secrets / build output
+export.cfg
+*.apk
+*.aab
+*.ipa
+build/
+build-apk/
+android/
+
+# Reference mockups are local design input, not runtime assets
+ludo-designs/
+
+# OS
+.DS_Store
