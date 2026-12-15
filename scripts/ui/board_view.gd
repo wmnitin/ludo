@@ -118,20 +118,12 @@ func _draw() -> void:
 	if theme == null or size.x < 20.0:
 		return
 	_layout_geometry()
-	# Soft contact shadow on the linen.
 	for i in 5:
-		var spread := 8.0 + float(i) * 5.0
-		var shadow := Rect2(spread * 0.3, 16.0 + float(i) * 2.0, size.x - spread * 0.2, size.y - 8.0)
-		draw_colored_polygon(WoodDraw.rounded(shadow, 36), Color(theme.walnut_deep, 0.05))
-	# Thick bevelled walnut frame. The 15×15 grid sits inside it.
+		var spread := 6.0 + float(i) * 6.0
+		var shadow := Rect2(spread * 0.25, 18.0 + float(i) * 3.0, size.x - spread * 0.15, size.y - 6.0)
+		draw_colored_polygon(WoodDraw.rounded(shadow, 40), Color(theme.walnut_deep, 0.06))
 	var board := Rect2(Vector2.ZERO, size)
-	draw_colored_polygon(WoodDraw.rounded(board.grow(3), 34), theme.walnut_deep)
-	draw_colored_polygon(WoodDraw.rounded(board, 30), theme.walnut)
-	var top_lip := Rect2(8, 6, size.x - 16, size.y * 0.22)
-	draw_colored_polygon(WoodDraw.rounded(top_lip, 24), Color(theme.walnut_light, 0.28))
-	var bottom_lip := Rect2(10, size.y - 18, size.x - 20, 12)
-	draw_colored_polygon(WoodDraw.rounded(bottom_lip, 6), Color(theme.walnut_deep, 0.45))
-	WoodDraw._grain(self, board, theme)
+	WoodDraw.panel(self, board, 32, theme, false)
 	for color in 4:
 		_yard(theme, color)
 	for index in BoardGeometry.TRACK.size():
@@ -164,12 +156,9 @@ func _yard(theme: LudoTheme, color: int) -> void:
 	var origin: Vector2 = spots[color]
 	var rect := Rect2(_origin + (origin + Vector2(0.55, 0.55)) * cell_size, Vector2.ONE * cell_size * 4.9)
 	var col: Color = theme.color_of(color)
-	draw_colored_polygon(WoodDraw.rounded(rect.grow(cell_size * 0.06), cell_size * 0.5), col.darkened(0.28))
-	draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.42), col.darkened(0.08))
-	var inner := rect.grow(-cell_size * 0.1)
-	draw_colored_polygon(WoodDraw.rounded(inner, cell_size * 0.36), col)
-	var sheen := Rect2(inner.position + Vector2(cell_size * 0.15, cell_size * 0.12), Vector2(inner.size.x * 0.7, inner.size.y * 0.28))
-	draw_colored_polygon(WoodDraw.rounded(sheen, cell_size * 0.2), Color(1, 1, 1, 0.1))
+	# Light enough that the walnut grain still reads through the stain.
+	var stain := Color(col.r * 0.4 + 0.85, col.g * 0.4 + 0.62, col.b * 0.4 + 0.5)
+	WoodDraw.panel(self, rect, cell_size * 0.42, theme, false, stain)
 	for slot in 4:
 		var at := pixel_for(color, -1, slot)
 		draw_circle(at + Vector2(0, cell_size * 0.04), cell_size * 0.4, Color(col.darkened(0.45), 0.95))
@@ -230,12 +219,12 @@ func _layout_geometry() -> void:
 	var frame := size.x * 0.058
 	_origin = Vector2(frame, frame)
 	cell_size = (size.x - frame * 2.0) / 15.0
-	var pawn_w := cell_size * 0.92
-	var pawn_h := cell_size * 1.28
+	var pawn_h := cell_size * 1.55
+	var pawn_w := pawn_h * 0.48
 	for pawn in pawns:
 		if pawn.size != Vector2(pawn_w, pawn_h):
 			pawn.size = Vector2(pawn_w, pawn_h)
-			pawn.pivot_offset = pawn.size * 0.5
+			pawn.pivot_offset = Vector2(pawn_w * 0.5, pawn_h * 0.92)
 
 
 func _place(pawn: PawnToken, center: Vector2) -> void:

@@ -19,7 +19,7 @@ static func fill(theme: LudoTheme) -> void:
 	if face != null:
 		var variation := FontVariation.new()
 		variation.base_font = face
-		variation.variation_opentype = {"wght": 560}
+		variation.variation_opentype = {"wght": 700}
 		theme.ui_font = variation
 	if theme.linen_texture == null:
 		theme.linen_texture = _linen(theme)

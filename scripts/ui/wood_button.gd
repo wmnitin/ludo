@@ -31,13 +31,12 @@ func _draw() -> void:
 		_draw_icon(rect, theme)
 		return
 	var font := Session.ui_font()
-	var font_size := int(clampf(size.y * 0.30, 22, 56))
+	var font_size := int(clampf(size.y * 0.34, 26, 64))
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var pos := Vector2((size.x - text_size.x) * 0.5, (size.y + text_size.y * 0.72) * 0.5)
 	if button_pressed:
 		pos.y += 2.0
-	draw_string(font, pos + Vector2(0, 2), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(theme.walnut_deep, 0.45))
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.text_cream)
+	WoodDraw.carved(self, font, pos, text, font_size, theme.text_cream, Color(theme.walnut_deep, 0.9))
 
 
 func _draw_icon(rect: Rect2, theme: LudoTheme) -> void:

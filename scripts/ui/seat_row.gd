@@ -53,7 +53,7 @@ func _draw() -> void:
 		draw_texture_rect(theme.avatar_textures[seat_index], avatar_rect, false)
 	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.26, 22, 36))
-	draw_string(font, Vector2(avatar_rect.end.x + 14, size.y * 0.62), player_name, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size, theme.ink)
+	WoodDraw.carved(self, font, Vector2(avatar_rect.end.x + 14, size.y * 0.64), player_name, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	var seg := _segment_rect()
 	WoodDraw.fill(self, seg, seg.size.y * 0.45, theme.walnut_deep)
 	var current := 0 if mode == "human_local" else (1 if mode == "bot" else 2)

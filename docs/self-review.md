@@ -19,6 +19,18 @@ Compared `docs/previews` with the approved Cozy Wooden mockups and reworked the 
 
 A second read of the turn loop, seat row input, and theme loading found one parse error (`local_x` untyped) and a zero font size on the first plaque draw. Both are fixed. Tests were run again after that: 604 checks, `ALL CHECKS PASSED`.
 
+## Pass 3 — photographed materials (1.0.2)
+
+The owner-supplied walnut, linen, and green-screen pawn sheet are now the surfaces and the pieces.
+
+- Walnut is mirror-tiled so it repeats, then stretched across the board frame, buttons, plaques, cards, and the dice tray. Yards multiply that texture by a light player colour so the grain stays visible.
+- Linen is the full-screen cloth, with the vignette and fold overlay on top.
+- The four pawns were cut from the green sheet by distance from the screen colour `(8, 241, 18)`, with the fringe despilled and eroded. They are used on the board, the home plaque, the setup rows, the win plaque, and the tabletop along the bottom of home.
+- Fredoka is the bold weight (700). Cream-on-wood strings are drawn with a dark offset and a light edge so names, the LUDO title, and the game header stay readable on the grain.
+- Home leaves room under the buttons for a die and the four pawns. The win screen splits the height between the winner plaque, the place cards, and the two buttons, with chips across the screen.
+
+First look at the new screenshots: the green pawn had been keyed out with the backdrop, player names were ink on walnut and disappeared, and the blue and green yards were too dark. Those three are fixed. A second look at home, setup, settings, mid-match, and win found the names readable, the die pips dark, the track still the 15×15 grid, and no script errors. Tests were run again: 604 checks, `ALL CHECKS PASSED`.
+
 ## Still true
 
-Art is original and procedural. It follows the mockups' palette, materials, and layout. It is not a photograph of those images. This machine has no speaker and no phone, so the APK was checked with `aapt` (package, SDK, ABI, size), not installed.
+The layout follows the approved mockups. The wood, cloth, and pawns are the supplied photographs, not a trace of the mockup images. This machine has no speaker and no phone, so the APK was checked with `aapt` (package, SDK, ABI, size), not installed.

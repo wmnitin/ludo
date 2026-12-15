@@ -6,7 +6,7 @@ static func add_background(parent: Node) -> void:
 	var bg := TextureRect.new()
 	bg.name = "Linen"
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.stretch_mode = TextureRect.STRETCH_TILE
 	if theme != null:
 		bg.texture = theme.linen_texture
 	parent.add_child(bg)
@@ -53,22 +53,44 @@ static func rounded(rect: Rect2, radius: float, steps := 5) -> PackedVector2Arra
 	return pts
 
 
-static func panel(ci: CanvasItem, rect: Rect2, radius: float, theme: LudoTheme, pressed := false) -> void:
+static func panel(ci: CanvasItem, rect: Rect2, radius: float, theme: LudoTheme, pressed := false, tint: Color = Color.WHITE) -> void:
 	var body := rect
 	if pressed:
 		body.position.y += 3.0
 		body.size.y -= 3.0
 	var shadow := body
-	shadow.position.y += 8.0
-	ci.draw_colored_polygon(rounded(shadow, radius), Color(theme.walnut_deep, 0.28))
-	ci.draw_colored_polygon(rounded(body.grow(2.0), radius + 2.0), theme.walnut_deep)
-	ci.draw_colored_polygon(rounded(body, radius), theme.walnut)
-	var lip := body.grow(-4.0)
-	lip.size.y *= 0.42
-	ci.draw_colored_polygon(rounded(lip, maxf(4.0, radius - 4.0)), Color(theme.walnut_light, 0.42))
-	var foot := Rect2(body.position + Vector2(6, body.size.y - 10), Vector2(body.size.x - 12, 8))
-	ci.draw_colored_polygon(rounded(foot, 4.0), Color(theme.walnut_deep, 0.35))
-	_grain(ci, body, theme)
+	shadow.position += Vector2(0, 10)
+	ci.draw_colored_polygon(rounded(shadow, radius), Color(theme.walnut_deep, 0.30))
+	if theme.walnut_texture != null:
+		_wood(ci, body, radius, theme.walnut_texture, tint)
+	else:
+		ci.draw_colored_polygon(rounded(body, radius), theme.walnut)
+	var lip := body.grow(-3.0)
+	lip.size.y *= 0.22
+	ci.draw_colored_polygon(rounded(lip, maxf(4.0, radius - 3.0)), Color(1, 1, 1, 0.16))
+	var foot := Rect2(body.position + Vector2(8, body.size.y - 9), Vector2(body.size.x - 16, 7))
+	ci.draw_colored_polygon(rounded(foot, 4.0), Color(0, 0, 0, 0.18))
+
+
+static func _wood(ci: CanvasItem, rect: Rect2, radius: float, tex: Texture2D, tint: Color) -> void:
+	var pts := rounded(rect, radius, 6)
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	for p in pts:
+		var uv := Vector2((p.x - rect.position.x) / rect.size.x, (p.y - rect.position.y) / rect.size.y)
+		uvs.append(uv)
+		var shade := lerpf(1.08, 0.9, uv.y)
+		cols.append(Color(tint.r * shade, tint.g * shade, tint.b * shade, tint.a))
+	ci.draw_polygon(pts, cols, uvs, tex)
+
+
+static func carved(ci: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, fill: Color, shadow: Color) -> void:
+	if font_size < 8:
+		return
+	var dark := Color(shadow.r, shadow.g, shadow.b, minf(shadow.a, 1.0))
+	ci.draw_string(font, pos + Vector2(2, 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, dark)
+	ci.draw_string(font, pos + Vector2(-1.5, -1.5), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(1, 1, 1, 0.28))
+	ci.draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, fill)
 
 
 static func plaque(ci: CanvasItem, rect: Rect2, theme: LudoTheme) -> void:

@@ -15,20 +15,20 @@ func _ready() -> void:
 
 func place_at(center: Vector2) -> void:
 	# The foot of the pawn sits on the square, not the texture's midpoint.
-	position = center - Vector2(size.x * 0.5, size.y * 0.78)
+	position = center - Vector2(size.x * 0.5, size.y * 0.94)
 
 
 func _draw() -> void:
 	var theme := Session.theme
 	if theme == null:
 		return
-	var shadow := Rect2(size.x * 0.16, size.y * 0.8, size.x * 0.68, size.y * 0.12)
-	draw_colored_polygon(WoodDraw.rounded(shadow, shadow.size.y), Color(0, 0, 0, 0.22))
+	var shadow := Rect2(-size.x * 0.12, size.y * 0.86, size.x * 1.24, size.y * 0.14)
+	draw_colored_polygon(WoodDraw.rounded(shadow, shadow.size.y * 0.5), Color(0.15, 0.08, 0.04, 0.32))
 	var tex: Texture2D = null
 	if theme.pawn_textures.size() > seat_i:
 		tex = theme.pawn_textures[seat_i]
 	if tex != null:
-		draw_texture_rect(tex, Rect2(Vector2(0, size.y * 0.02), Vector2(size.x, size.y * 0.9)), false)
+		draw_texture_rect(tex, Rect2(Vector2.ZERO, Vector2(size.x, size.y * 0.96)), false)
 	else:
 		draw_circle(Vector2(size.x * 0.5, size.y * 0.32), size.x * 0.28, tint)
 		WoodDraw.fill(self, Rect2(size.x * 0.32, size.y * 0.48, size.x * 0.36, size.y * 0.34), 8.0, tint)

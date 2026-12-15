@@ -12,12 +12,12 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_build()
-	for i in 28:
+	for i in 64:
 		_bits.append({
-			"p": Vector2(randf_range(40.0, 1040.0), randf_range(-360.0, 1500.0) if i % 2 == 0 else randf_range(-900.0, -60.0)),
-			"v": Vector2(randf_range(-36.0, 36.0), randf_range(90.0, 200.0)),
+			"p": Vector2(randf_range(12.0, 1068.0), randf_range(-200.0, 1920.0)),
+			"v": Vector2(randf_range(-40.0, 40.0), randf_range(70.0, 180.0)),
 			"c": i % 5,
-			"s": randf_range(7.0, 14.0),
+			"s": randf_range(6.0, 13.0),
 			"spin": randf() * TAU,
 		})
 	resized.connect(_layout)
@@ -82,21 +82,31 @@ func _layout() -> void:
 	confetti.position = Vector2.ZERO
 	confetti.size = vp
 	var inset := SafeArea.insets(self)
-	var width := minf(820.0, vp.x - 64.0)
+	var width := minf(860.0, vp.x - 56.0)
+	var top := inset.y + 16.0
+	var bottom := vp.y - inset.w - 12.0
+	var avail := bottom - top
+	var button_h := clampf(avail * 0.09, 92.0, 120.0)
+	var hero_h := clampf(avail * 0.30, 220.0, 420.0)
+	var gap := 18.0
+	var places_h := avail - hero_h - button_h * 2.0 - gap * 3.0
 	var hero: Control = get_node("Hero")
-	hero.position = Vector2((vp.x - width) * 0.5, inset.y + 36.0)
-	hero.size = Vector2(width, 280)
+	hero.position = Vector2((vp.x - width) * 0.5, top)
+	hero.size = Vector2(width, hero_h)
 	var heading: Control = get_node("Heading")
-	heading.position = Vector2(hero.position.x, hero.position.y + 150)
-	heading.size = Vector2(width, 80)
+	heading.position = Vector2(hero.position.x, hero.position.y + hero_h * 0.48)
+	heading.size = Vector2(width, 84)
+	heading.add_theme_font_size_override("font_size", 64)
 	var places: Control = get_node("Places")
-	places.position = Vector2(hero.position.x, hero.position.y + hero.size.y + 24)
-	places.size = Vector2(width, minf(420.0, vp.y * 0.32))
+	places.position = Vector2(hero.position.x, hero.position.y + hero_h + gap)
+	places.size = Vector2(width, maxf(180.0, places_h))
+	places.queue_redraw()
+	hero.queue_redraw()
 	var again: Control = get_node("Again")
-	again.position = Vector2((vp.x - width) * 0.5, vp.y - inset.w - 250)
-	again.size = Vector2(width, 108)
+	again.position = Vector2((vp.x - width) * 0.5, places.position.y + places.size.y + gap)
+	again.size = Vector2(width, button_h)
 	var home_button: Control = get_node("Home")
-	home_button.position = Vector2(again.position.x, again.position.y + 124)
+	home_button.position = Vector2(again.position.x, again.position.y + button_h + 12.0)
 	home_button.size = again.size
 
 
@@ -109,10 +119,12 @@ func _draw_hero() -> void:
 	if state == null or state.ranks.is_empty():
 		return
 	var winner: MatchState.Seat = state.players[state.ranks[0]]
+	var avatar := hero.size.y * 0.46
 	if theme.avatar_textures.size() > winner.avatar and theme.avatar_textures[winner.avatar] != null:
-		hero.draw_texture_rect(theme.avatar_textures[winner.avatar], Rect2(36, 36, 120, 120), false)
+		hero.draw_texture_rect(theme.avatar_textures[winner.avatar], Rect2(28, 18, avatar, avatar), false)
 	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
-		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(hero.size.x - 130, 24, 90, 130), false)
+		var ph := hero.size.y * 0.62
+		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(hero.size.x - ph * 0.55 - 28, 12, ph * 0.48, ph), false)
 
 
 func _draw_places() -> void:
@@ -131,10 +143,10 @@ func _draw_places() -> void:
 		var tag := "Computer" if seat.controller == "bot" else ""
 		var line := "%d   %s" % [place + 1, seat.name]
 		var font_size := int(clampf(row_h * 0.38, 20, 34))
-		places.draw_string(font, Vector2(24, rect.position.y + row_h * 0.68), line, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.text_cream)
+		WoodDraw.carved(places, font, Vector2(24, rect.position.y + row_h * 0.7), line, font_size, theme.text_cream, Color(theme.walnut_deep, 0.9))
 		if tag != "":
 			var tag_size := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4)
-			places.draw_string(font, Vector2(rect.size.x - tag_size.x - 24, rect.position.y + row_h * 0.66), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4, theme.walnut_highlight)
+			WoodDraw.carved(places, font, Vector2(rect.size.x - tag_size.x - 24, rect.position.y + row_h * 0.68), tag, font_size - 2, theme.text_cream, Color(theme.walnut_deep, 0.95))
 
 
 func _process(delta: float) -> void:

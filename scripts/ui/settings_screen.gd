@@ -48,7 +48,7 @@ func _build() -> void:
 		add_child(row)
 	var note := Label.new()
 	note.name = "Note"
-	note.text = "Rule changes apply to the next match.\nLudo 1.0.1  ·  ThinkPuff Games"
+	note.text = "Rule changes apply to the next match.\nLudo 1.0.2  ·  ThinkPuff Games"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_size_override("font_size", 22)
@@ -93,10 +93,10 @@ func _draw_row(index: int) -> void:
 	WoodDraw.panel(row, Rect2(Vector2.ZERO, row.size), 16, theme, false)
 	var spec: Dictionary = _rows[index]
 	var font := Session.ui_font()
-	row.draw_string(font, Vector2(24, row.size.y * 0.64), str(spec.label), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, theme.text_cream)
+	WoodDraw.carved(row, font, Vector2(24, row.size.y * 0.68), str(spec.label), 30, theme.text_cream, Color(theme.walnut_deep, 0.85))
 	var value := _value_text(spec)
-	var value_size := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
-	row.draw_string(font, Vector2(row.size.x - value_size.x - 28, row.size.y * 0.62), value, HORIZONTAL_ALIGNMENT_LEFT, -1, 26, theme.cream)
+	var value_size := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 28)
+	WoodDraw.carved(row, font, Vector2(row.size.x - value_size.x - 28, row.size.y * 0.66), value, 28, theme.text_cream, Color(theme.walnut_deep, 0.85))
 
 
 func _value_text(spec: Dictionary) -> String:

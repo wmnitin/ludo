@@ -53,13 +53,13 @@ func _build() -> void:
 	_status.name = "Status"
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_status.add_theme_font_size_override("font_size", 32)
+	_status.add_theme_font_size_override("font_size", 36)
 	if Session.theme != null:
 		_status.add_theme_color_override("font_color", Session.theme.ink)
 	add_child(_status)
 	_rule = Label.new()
 	_rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_rule.add_theme_font_size_override("font_size", 22)
+	_rule.add_theme_font_size_override("font_size", 26)
 	if Session.theme != null:
 		_rule.add_theme_color_override("font_color", Session.theme.walnut_dark)
 	add_child(_rule)
@@ -424,7 +424,7 @@ func _along(t: float, pawn: Control, a: Vector2, b: Vector2, lift: float) -> voi
 
 
 func _center_of(pawn: Control) -> Vector2:
-	return pawn.position + Vector2(pawn.size.x * 0.5, pawn.size.y * 0.78)
+	return pawn.position + Vector2(pawn.size.x * 0.5, pawn.size.y * 0.94)
 
 
 func _refresh() -> void:

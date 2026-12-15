@@ -38,6 +38,11 @@ func _build() -> void:
 		button.pressed.connect(_go.bind(caption))
 		add_child(button)
 
+	var decor := Control.new()
+	decor.name = "Decor"
+	decor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decor.draw.connect(_draw_decor)
+	add_child(decor)
 	var footer := Label.new()
 	footer.name = "Footer"
 	footer.text = "ThinkPuff Games"
@@ -94,8 +99,12 @@ func _layout() -> void:
 		button.size = Vector2(width, button_h)
 		y += button_h + gap
 	var footer: Control = get_node("Footer")
-	footer.position = Vector2(0, vp.y - inset.w - 56)
-	footer.size = Vector2(vp.x, 40)
+	footer.position = Vector2(0, vp.y - inset.w - 48)
+	footer.size = Vector2(vp.x, 36)
+	var decor: Control = get_node("Decor")
+	decor.position = Vector2((vp.x - width) * 0.5, y + 8.0)
+	decor.size = Vector2(width, maxf(80.0, footer.position.y - decor.position.y - 12.0))
+	decor.queue_redraw()
 
 
 func _draw_plaque() -> void:
@@ -106,14 +115,39 @@ func _draw_plaque() -> void:
 	WoodDraw.plaque(plaque, Rect2(Vector2.ZERO, plaque.size), theme)
 	var font := Session.ui_font()
 	var title := "LUDO"
-	var font_size := maxi(int(plaque.size.y * 0.4), 28)
+	var font_size := maxi(int(plaque.size.y * 0.46), 36)
 	var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var x := (plaque.size.x - text_size.x) * 0.5
-	var baseline := plaque.size.y * 0.66
-	plaque.draw_string(font, Vector2(x, baseline + 3), title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(theme.walnut_deep, 0.45))
-	plaque.draw_string(font, Vector2(x, baseline), title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.text_cream)
+	var baseline := plaque.size.y * 0.68
+	WoodDraw.carved(plaque, font, Vector2(x, baseline), title, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	if theme.pawn_textures.size() >= 4:
 		var pawn := Vector2(plaque.size.y * 0.34, plaque.size.y * 0.62)
 		var spots := [Vector2(36, 28), Vector2(36 + pawn.x * 0.7, 28), Vector2(plaque.size.x - 36 - pawn.x * 1.7, 28), Vector2(plaque.size.x - 36 - pawn.x, 28)]
 		for i in 4:
 			plaque.draw_texture_rect(theme.pawn_textures[i], Rect2(spots[i], pawn), false)
+
+
+func _draw_decor() -> void:
+	var decor: Control = get_node("Decor")
+	var theme := Session.theme
+	if theme == null or decor.size.y < 40.0:
+		return
+	var h := minf(decor.size.y * 0.78, 170.0)
+	var die := minf(110.0, decor.size.y * 0.62)
+	var die_rect := Rect2((decor.size.x - die) * 0.5, decor.size.y - die - 8.0, die, die)
+	if theme.pawn_textures.size() >= 4:
+		var pw := h * 0.46
+		var slots := [
+			Vector2(24, decor.size.y - h),
+			Vector2(24 + pw * 1.15, decor.size.y - h * 0.82),
+			Vector2(decor.size.x - 24 - pw * 2.15, decor.size.y - h * 0.82),
+			Vector2(decor.size.x - 24 - pw, decor.size.y - h),
+		]
+		for i in 4:
+			decor.draw_texture_rect(theme.pawn_textures[i], Rect2(slots[i], Vector2(pw, h)), false)
+	decor.draw_colored_polygon(WoodDraw.rounded(die_rect.grow(6), 16), Color(theme.walnut_deep, 0.25))
+	WoodDraw.panel(decor, die_rect.grow(10), 14, theme, false)
+	decor.draw_colored_polygon(WoodDraw.rounded(die_rect, 12), Color("f4e6cc"))
+	var pip := die * 0.09
+	for spot in [Vector2(0.32, 0.32), Vector2(0.68, 0.68)]:
+		decor.draw_circle(die_rect.position + Vector2(spot.x * die, spot.y * die), pip, theme.walnut_deep)
