@@ -1,0 +1,19 @@
+Sound effects are from Kenney (https://kenney.nl), Creative Commons 0.
+
+Casino Audio (CC0): die-throw-1.ogg (roll)
+  https://kenney.nl/assets/casino-audio
+Impact Sounds (CC0): impactSoft_medium_001 (capture), impactPunch_medium_001 (slap),
+  footstep_wood_000 (step), impactGeneric_light_002 (hop)
+  https://kenney.nl/assets/impact-sounds
+Interface Sounds (CC0): click_001 (click), confirmation_001 (bonus), pluck_001 (safe)
+  https://kenney.nl/assets/interface-sounds
+Music Jingles (CC0): jingles_PIZZI03 (home), jingles_PIZZI16 (win)
+  https://kenney.nl/assets/music-jingles
+
+Files in assets/audio/kenney/ are renamed copies of those clips.
+The background loop is an original synthesized phrase in AudioBank, not a sample.
+
+A short cartoon "waah" cry and a crowd cheer were not added. Freesound's CC0
+search returned real baby cries and unrelated packs, not a clean one-shot
+comic sob. The cut uses Kenney's soft impact and punch. The win uses a
+Kenney pizzicato jingle.

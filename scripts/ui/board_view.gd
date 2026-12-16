@@ -7,8 +7,8 @@ signal token_pressed(seat_i: int, token_i: int)
 const IMAGE_PX := 2048.0
 const GRID_ORIGIN := Vector2(154, 154)
 const CELL_PX := 116.0
-const BODY_PX := 373.0
-const PAWN_WIDTH_CELLS := 0.56
+const BODY_PX := 585.0
+const PAWN_WIDTH_CELLS := 0.68
 const TRACK_DY := -0.06
 const HOME_DY := -0.06
 const YARD_DY := 0.18
@@ -41,11 +41,14 @@ var pawns: Array[PawnToken] = []
 var _board_tex: Texture2D
 var _shadow_tex: Texture2D
 var _pawn_tex: Array[Texture2D] = []
+var _hi: Control
 
 
 func _process(_delta: float) -> void:
 	if not _highlight.is_empty():
 		queue_redraw()
+		if _hi != null:
+			_hi.queue_redraw()
 
 
 func _ready() -> void:
@@ -61,10 +64,17 @@ func _ready() -> void:
 			var pawn := PawnToken.new()
 			pawn.seat_i = seat_i
 			pawn.token_i = token_i
-			pawn.shadow_tex = _shadow_tex
+			pawn.shadow_tex = null
 			pawn.pressed.connect(_on_pawn)
 			add_child(pawn)
 			pawns.append(pawn)
+	_hi = Control.new()
+	_hi.name = "Highlights"
+	_hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hi.z_index = 60
+	_hi.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hi.draw.connect(_draw_highlights)
+	add_child(_hi)
 	resized.connect(queue_redraw)
 
 
@@ -205,24 +215,34 @@ func _draw() -> void:
 	var drop := Rect2(_board_rect.position + Vector2(0, _board_rect.size.y * 0.012), _board_rect.size)
 	draw_texture_rect(_board_tex, drop, false, Color(0, 0, 0, 0.35))
 	draw_texture_rect(_board_tex, _board_rect, false)
-	if not _highlight.is_empty():
-		_pulse_highlights()
+	if not _highlight.is_empty() and _hi != null:
+		_hi.queue_redraw()
 
 
-func _pulse_highlights() -> void:
-	var alpha := 0.55 + 0.35 * sin(float(Time.get_ticks_msec()) / 180.0)
-	var font := Session.ui_font()
+func _draw_highlights() -> void:
+	if _hi == null or _highlight.is_empty():
+		return
+	var pulse := 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) / 160.0)
+	var font := Session.ui_font() if Session != null else ThemeDB.fallback_font
 	for cell in _highlight:
 		var center := _center_of(cell)
-		draw_arc(center, cell_size * 0.38, 0, TAU, 24, Color("e2b341"), maxf(2.0, cell_size * 0.06), true)
-		draw_circle(center, cell_size * 0.12, Color(1, 0.86, 0.35, 0.35 + 0.15 * alpha))
+		var ring := cell_size * 0.46
+		_hi.draw_circle(center, ring, Color(1.0, 0.78, 0.22, 0.22 * pulse))
+		_hi.draw_arc(center, ring, 0, TAU, 36, Color(1.0, 0.86, 0.28, 0.95), maxf(5.0, cell_size * 0.09), true)
+		_hi.draw_arc(center, ring * 1.16, 0, TAU, 36, Color(1.0, 0.72, 0.15, 0.55 * pulse), maxf(3.0, cell_size * 0.045), true)
+		_hi.draw_circle(center, cell_size * 0.1, Color(1, 0.9, 0.45, 0.85))
 		var key := "%d,%d" % [cell.x, cell.y]
-		if _tags.has(key):
-			var label := str(_tags[key])
-			var font_size := maxi(14, int(cell_size * 0.28))
-			var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-			var at := center + Vector2(-text_size.x * 0.5, -cell_size * 0.55)
-			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("fff6df"))
+		if not _tags.has(key):
+			continue
+		var label := str(_tags[key])
+		var font_size := maxi(18, int(cell_size * 0.34))
+		var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		var pad := Vector2(10, 6)
+		var box := Rect2(center + Vector2(-text_size.x * 0.5 - pad.x, -cell_size * 0.95), text_size + pad * 2.0)
+		var bg := Color(0.55, 0.12, 0.08, 0.94) if label == "CAPTURE" else Color(0.08, 0.38, 0.18, 0.94)
+		_hi.draw_colored_polygon(WoodDraw.rounded(box, 8), bg)
+		var baseline := box.position + Vector2(pad.x, pad.y + font.get_ascent(font_size))
+		_hi.draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.99, 0.96, 0.90))
 
 
 func _layout_geometry() -> void:

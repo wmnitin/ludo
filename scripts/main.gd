@@ -135,17 +135,21 @@ func _review() -> void:
 	_snap_abs(out + "/review-setup.png")
 	var game := _review_move_state()
 	show_game(game)
+	for _i in 10:
+		await get_tree().process_frame
 	await _settle()
 	_snap_abs(out + "/review-move.png")
 	var board_game := screen as GameScreen
-	board_game._reaction.play("slap", Color("cc2b23"))
-	await get_tree().create_timer(0.35).timeout
+	board_game.dice.visible = false
+	board_game._reaction.play("cut", 0, 3)
+	await get_tree().create_timer(0.7).timeout
 	_snap_abs(out + "/review-cut.png")
 	board_game._reaction.skip()
-	board_game._reaction.play("happy", Color("2b913d"))
-	await get_tree().create_timer(0.35).timeout
+	board_game._reaction.play("dance", 1)
+	await get_tree().create_timer(0.55).timeout
 	_snap_abs(out + "/review-dance.png")
 	board_game._reaction.skip()
+	board_game.dice.visible = true
 	board_game._open_pause()
 	await _settle()
 	_snap_abs(out + "/review-pause.png")
@@ -163,6 +167,8 @@ func _review() -> void:
 	live.dice.set_turn_color(Color("cc2b23"))
 	await live.dice.animate_to(6)
 	live.dice.set_turn_color(Color("2b913d"))
+	await live.dice.animate_to(3)
+	live.dice.set_turn_color(Color("f2b719"))
 	await live.dice.animate_to(5)
 	get_tree().quit()
 
@@ -171,10 +177,11 @@ func _review_move_state() -> MatchState:
 	var state := _demo_state()
 	state.phase = MatchState.PHASE_MOVE
 	state.roll = 3
-	_set_progress(state, 0, [6, 20, -1, -1])
-	_set_progress(state, 1, [4, -1, -1, -1])
-	_set_progress(state, 2, [8, -1, -1, -1])
-	_set_progress(state, 3, [2, 30, -1, -1])
+	# Red progress 5 lands on the star (SAFE). Progress 15 lands on green (CAPTURE).
+	_set_progress(state, 0, [5, 15, -1, -1])
+	_set_progress(state, 1, [5, -1, -1, -1])
+	_set_progress(state, 2, [-1, -1, -1, -1])
+	_set_progress(state, 3, [-1, -1, -1, -1])
 	return state
 
 

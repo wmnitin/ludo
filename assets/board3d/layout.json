@@ -888,7 +888,7 @@
    738
   ],
   "anchor_note": "anchor_px is the base-centre contact point of the pawn image. Place it at (cell centre x, cell centre y + track_anchor_dy_cells*cell_px). Negative dy = above centre, so the lower star legs, the side star tips and the tile colour stay visible below/around the base. Draw in ascending screen-y order (then x) so lower pawns overlap the heads of pawns above.",
-  "recommended_width_cells": 0.56,
+  "recommended_width_cells": 0.68,
   "recommended_scale": 0.17416,
   "track_anchor_dy_cells": -0.06,
   "yard_anchor_dy_cells": 0.18,

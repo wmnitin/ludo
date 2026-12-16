@@ -26,6 +26,9 @@ var _reaction: ReactionView
 var _undo: Dictionary = {}
 var _skip := false
 var _help: Control
+var _ui_layer: CanvasLayer
+var _banner_color := Color("cc2b23")
+var _pause_w := 96.0
 
 
 func _ready() -> void:
@@ -58,9 +61,11 @@ func _build() -> void:
 	title.text = ""
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 52)
-	if Session.theme != null:
-		title.add_theme_color_override("font_color", Session.theme.ink)
+	title.add_theme_font_size_override("font_size", 36)
+	title.clip_text = true
+	title.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
+	title.add_theme_color_override("font_outline_color", Color(0.22, 0.10, 0.05))
+	title.add_theme_constant_override("outline_size", 8)
 	add_child(title)
 	var pause := WoodButton.new()
 	pause.name = "Pause"
@@ -99,6 +104,7 @@ func _build() -> void:
 	add_child(dice)
 	_reaction = ReactionView.new()
 	_reaction.name = "Reaction"
+	_reaction.z_index = 40
 	add_child(_reaction)
 	var undo := WoodButton.new()
 	undo.name = "Undo"
@@ -114,12 +120,16 @@ func _build() -> void:
 	tray.draw.connect(_draw_tray)
 	add_child(tray)
 	move_child(tray, dice.get_index())
+	_ui_layer = CanvasLayer.new()
+	_ui_layer.name = "OverlayLayer"
+	_ui_layer.layer = 30
+	_ui_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_ui_layer)
 	_build_overlay("Pass", "Pass the phone", "Continue", _ack_pass)
 	_build_overlay("PauseOverlay", "Paused", "Resume", _close_pause)
 	Session.apply_font(self)
 	_plain_on_linen(_status)
 	_plain_on_linen(_rule)
-	_plain_on_linen(title)
 	_status.visible = false
 	_rule.visible = false
 
@@ -137,7 +147,7 @@ func _build_overlay(node_name: String, title: String, button_text: String, actio
 			var sheet := Rect2(layer.size.x * 0.08, layer.size.y * 0.12, layer.size.x * 0.84, layer.size.y * 0.76)
 			layer.draw_colored_polygon(WoodDraw.rounded(sheet, 28), Color(Session.theme.linen, 0.97))
 	)
-	add_child(layer)
+	_ui_layer.add_child(layer)
 	var heading := Label.new()
 	heading.name = "Heading"
 	heading.text = title
@@ -219,14 +229,17 @@ func _layout() -> void:
 	bar.queue_redraw()
 	var pause: Control = get_node("Pause")
 	var pause_s := touch
+	_pause_w = pause_s
 	pause.position = Vector2(left + 8.0, y + (header_h - pause_s) * 0.5)
 	pause.size = Vector2(pause_s, pause_s)
 	var help: Control = get_node("Help")
 	help.size = Vector2(pause_s, pause_s)
 	help.position = Vector2(left + width - pause_s - 8.0, pause.position.y)
 	var title: Control = get_node("Title")
-	title.position = bar.position + Vector2(pause_s + 12.0, 0)
-	title.size = Vector2(width - pause_s * 2.0 - 24.0, header_h)
+	var chip := 44.0
+	title.position = bar.position + Vector2(pause_s + chip, 0)
+	title.size = Vector2(width - pause_s * 2.0 - chip - 12.0, header_h)
+	_fit_banner()
 	y += header_h + gap
 	var board_x := left + (width - board_s) * 0.5
 	cards[0].position = Vector2(board_x, y)
@@ -244,11 +257,11 @@ func _layout() -> void:
 	var tray: Control = get_node("Tray")
 	tray.size = Vector2(plate, plate)
 	tray.position = Vector2(board_x + (board_s - plate) * 0.5, y)
-	var dice_size := plate * 0.80
-	dice.size = Vector2(dice_size, dice_size)
-	dice.position = tray.position + (tray.size - dice.size) * 0.5
-	_reaction.position = dice.position
-	_reaction.size = dice.size
+	dice.size = Vector2(plate, plate)
+	dice.position = tray.position
+	var react := plate * 1.22
+	_reaction.size = Vector2(react, react)
+	_reaction.position = tray.position + (tray.size - _reaction.size) * 0.5
 	var undo: Control = get_node("Undo")
 	undo.size = Vector2(plate * 0.7, touch * 0.75)
 	undo.position = tray.position + Vector2((plate - undo.size.x) * 0.5, -undo.size.y - 4.0)
@@ -262,7 +275,7 @@ func _layout() -> void:
 
 
 func _layout_overlay(node_name: String) -> void:
-	var layer: Control = get_node(node_name)
+	var layer: Control = _ui_layer.get_node(node_name)
 	var vp := get_viewport_rect().size
 	layer.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	layer.position = Vector2.ZERO
@@ -301,6 +314,10 @@ func _draw_bar() -> void:
 	if Session.theme == null:
 		return
 	WoodDraw.panel(bar, Rect2(Vector2.ZERO, bar.size), bar.size.y * 0.42, Session.theme, false, Color(0.62, 0.42, 0.24, 0.28))
+	var chip_r := minf(13.0, bar.size.y * 0.2)
+	var chip_at := Vector2(_pause_w + 22.0, bar.size.y * 0.5)
+	bar.draw_circle(chip_at, chip_r + 2.0, Color(0.16, 0.08, 0.04, 0.55))
+	bar.draw_circle(chip_at, chip_r, _banner_color)
 
 
 func _draw_tray() -> void:
@@ -363,7 +380,7 @@ func _should_pass() -> bool:
 
 func _show_pass() -> void:
 	var seat: MatchState.Seat = state.current_seat()
-	var layer: Control = get_node("Pass")
+	var layer: Control = _ui_layer.get_node("Pass")
 	layer.get_node("Heading").text = "Pass the phone"
 	layer.get_node("Detail").text = "It's %s's turn" % seat.name
 	layer.visible = true
@@ -372,7 +389,7 @@ func _show_pass() -> void:
 
 func _ack_pass() -> void:
 	_block_pass = true
-	get_node("Pass").visible = false
+	_ui_layer.get_node("Pass").visible = false
 	_turn(_gen)
 
 
@@ -395,7 +412,6 @@ func _do_roll(gen: int) -> void:
 	if bool(info.forfeit):
 		_banner("Three sixes — turn passed", Color("c4553a"))
 		await _pause(1.0, gen)
-		await _pause(0.7, gen)
 	elif not bool(info.has_moves):
 		_banner("No move — you need a 6 to leave base" if int(info.roll) != 6 else "No move", Color("c4553a"))
 		if _bot_emoji(seat) and int(info.roll) <= 2 and randf() < 0.4:
@@ -515,19 +531,19 @@ func _animate(move: Dictionary, gen: int) -> void:
 			Session.audio.play("capture")
 		await _glide(victim, from_victim, back, 0.34, board.cell_size * 0.85)
 	if result.captures.size() > 0:
-		await _react("slap", seat.color)
-		await _react("crying", int(result.captures[0].seat))
-	elif bool(result.reached_home) and not bool(result.get("player_finished", false)):
-		if Session.audio != null:
-			Session.audio.play("home")
+		var victim_color := int(state.players[int(result.captures[0].seat)].color)
+		await _react("cut", seat.color, victim_color)
+	elif bool(result.get("player_finished", false)):
+		await _react("win", seat.color)
+	elif bool(result.reached_home):
 		Session.pulse("home")
-		await _react("happy", seat.color)
+		await _react("dance", seat.color)
 	elif from_p < 0:
 		Session.pulse("hop")
-		await _react("excited", seat.color)
+		await _react("hop", seat.color)
 	elif int(move.to) <= BoardGeometry.LAST_TRACK and BoardGeometry.is_safe(BoardGeometry.global_index(seat.color, int(move.to)), state.rules.safe_starts, state.rules.safe_stars):
 		Session.pulse("safe")
-		await _react("smug", seat.color)
+		await _react("safe", seat.color)
 	elif rolled == 6 and bool(result.bonus) and Session.audio != null:
 		Session.audio.play("bonus")
 	if bool(result.bonus) or result.captures.size() > 0:
@@ -599,18 +615,18 @@ func _pause(seconds: float, gen: int) -> void:
 
 
 func _open_pause() -> void:
-	if get_node("Pass").visible:
+	if _ui_layer.get_node("Pass").visible:
 		return
 	_paused = true
 	_layout()
 	get_tree().paused = true
-	get_node("PauseOverlay").visible = true
+	_ui_layer.get_node("PauseOverlay").visible = true
 
 
 func _close_pause() -> void:
 	_paused = false
 	get_tree().paused = false
-	get_node("PauseOverlay").visible = false
+	_ui_layer.get_node("PauseOverlay").visible = false
 
 
 func _leave() -> void:
@@ -660,7 +676,27 @@ func _input(event: InputEvent) -> void:
 func _banner(text: String, color: Color) -> void:
 	var title: Label = get_node("Title")
 	title.text = text
-	title.add_theme_color_override("font_color", color)
+	_banner_color = color
+	title.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
+	title.add_theme_color_override("font_outline_color", Color(0.22, 0.10, 0.05))
+	title.add_theme_constant_override("outline_size", 8)
+	_fit_banner()
+	var bar: Control = get_node_or_null("Bar")
+	if bar != null:
+		bar.queue_redraw()
+
+
+func _fit_banner() -> void:
+	var title: Label = get_node("Title")
+	var font := title.get_theme_font("font")
+	if font == null:
+		font = ThemeDB.fallback_font
+	var max_w := title.size.x - 6.0
+	var font_size := 36
+	if max_w > 40.0 and not title.text.is_empty():
+		while font_size > 16 and font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > max_w:
+			font_size -= 1
+	title.add_theme_font_size_override("font_size", font_size)
 
 
 func _banner_for(seat: MatchState.Seat) -> String:
@@ -696,13 +732,27 @@ func _same_outcome(moves: Array) -> bool:
 	return true
 
 
-func _react(kind: String, color_i: int) -> void:
+func _react(kind: String, color_i: int, other_i: int = -1) -> void:
 	if not bool(Session.settings.get("emoji", true)) or _reaction == null:
 		return
 	dice.visible = false
 	if Session.audio != null:
-		Session.audio.play("capture" if kind == "slap" or kind == "crying" else "bonus")
-	await _reaction.play(kind, _die_color(color_i))
+		if kind == "cut":
+			Session.audio.play("slap")
+			Session.audio.play("capture")
+		elif kind == "win":
+			Session.audio.play("win")
+		elif kind == "dance":
+			Session.audio.play("home")
+		elif kind == "safe":
+			Session.audio.play("safe")
+		elif kind == "hop":
+			Session.audio.play("hop")
+		else:
+			Session.audio.play("bonus")
+	if kind == "cut":
+		Session.pulse("slap")
+	await _reaction.play(kind, color_i, other_i)
 	dice.visible = true
 
 
@@ -735,11 +785,15 @@ func _show_help() -> void:
 	_help = Control.new()
 	_help.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_help.mouse_filter = Control.MOUSE_FILTER_STOP
+	_help.process_mode = Node.PROCESS_MODE_ALWAYS
+	_help.z_index = 10
 	_help.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed:
 			_show_help()
 	)
-	add_child(_help)
+	_ui_layer.add_child(_help)
+	_help.position = Vector2.ZERO
+	_help.size = get_viewport_rect().size
 	var lines := "How to play\n\nRoll a 6 to leave base.\nStars and starts are safe.\nA 6, a capture, or getting home earns another roll.\nThree sixes can cancel the turn if that rule is on.\n\nTap anywhere to close."
 	var label := Label.new()
 	label.text = lines

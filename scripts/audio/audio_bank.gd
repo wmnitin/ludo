@@ -1,7 +1,7 @@
 class_name AudioBank
 extends Node
 
-## Short original tones. Nothing here is a recorded sample.
+## Kenney CC0 one-shots (see assets/audio/CREDITS.txt). The music bed is original.
 
 var sfx_on := true
 var music_on := true
@@ -21,13 +21,16 @@ func _ready() -> void:
 	_music.bus = "Master"
 	add_child(_music)
 	_streams = {
-		"click": _tone(520.0, 0.045, 0.35, 28.0),
-		"step": _tone(210.0, 0.04, 0.28, 40.0),
-		"roll": _ticks(),
-		"capture": _sweep(420.0, 180.0, 0.18, 0.4),
-		"home": _chime([523.0, 659.0, 784.0], 0.11, 0.32),
-		"bonus": _tone(740.0, 0.12, 0.3, 8.0),
-		"win": _chime([392.0, 494.0, 587.0, 784.0], 0.14, 0.38),
+		"click": _sample("res://assets/audio/kenney/click.ogg", _tone(520.0, 0.045, 0.35, 28.0)),
+		"step": _sample("res://assets/audio/kenney/step.ogg", _tone(210.0, 0.04, 0.28, 40.0)),
+		"roll": _sample("res://assets/audio/kenney/roll.ogg", _ticks()),
+		"capture": _sample("res://assets/audio/kenney/slap.ogg", _sweep(420.0, 180.0, 0.18, 0.4)),
+		"slap": _sample("res://assets/audio/kenney/punch.ogg", _sweep(420.0, 180.0, 0.18, 0.4)),
+		"home": _sample("res://assets/audio/kenney/home.ogg", _chime([523.0, 659.0, 784.0], 0.11, 0.32)),
+		"bonus": _sample("res://assets/audio/kenney/bonus.ogg", _tone(740.0, 0.12, 0.3, 8.0)),
+		"safe": _sample("res://assets/audio/kenney/safe.ogg", _tone(880.0, 0.08, 0.25, 12.0)),
+		"hop": _sample("res://assets/audio/kenney/hop.ogg", _tone(420.0, 0.06, 0.3, 18.0)),
+		"win": _sample("res://assets/audio/kenney/win.ogg", _chime([392.0, 494.0, 587.0, 784.0], 0.14, 0.38)),
 	}
 	_music.stream = _loop()
 	_music.volume_db = -18.0
@@ -47,6 +50,14 @@ func set_music(enabled: bool) -> void:
 		_music.play()
 	elif not enabled and _music.playing:
 		_music.stop()
+
+
+func _sample(path: String, fallback: AudioStream) -> AudioStream:
+	if ResourceLoader.exists(path):
+		var stream: AudioStream = load(path)
+		if stream != null:
+			return stream
+	return fallback
 
 
 func play(name: String) -> void:

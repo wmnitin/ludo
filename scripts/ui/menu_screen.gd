@@ -78,9 +78,10 @@ func _layout() -> void:
 	var inset := SafeArea.insets(self)
 	var gear: Control = get_node("Gear")
 	var touch := 48.0 * vp.x / 411.43
-	gear.position = Vector2(vp.x - inset.z - touch - 8.0, inset.y + 8)
+	var margin := 24.0 * vp.x / 411.43
+	gear.position = Vector2(vp.x - inset.z - touch - margin, inset.y + margin)
 	gear.size = Vector2(touch, touch)
-	var width := minf(880.0, vp.x - inset.x - inset.z - 72.0)
+	var width := minf(880.0, vp.x - inset.x - inset.z - margin * 2.0)
 	var buttons: Array[String] = ["Continue", "Play vs Computer", "Pass & Play", "Settings"]
 	var shown := 0
 	for name in buttons:
@@ -103,7 +104,7 @@ func _layout() -> void:
 		button.size = Vector2(width, button_h)
 		y += button_h + gap
 	var footer: Control = get_node("Footer")
-	footer.position = Vector2(0, vp.y - inset.w - 48)
+	footer.position = Vector2(0, vp.y - inset.w - margin)
 	footer.size = Vector2(vp.x, 36)
 	var decor: Control = get_node("Decor")
 	decor.position = Vector2((vp.x - width) * 0.5, y + 8.0)

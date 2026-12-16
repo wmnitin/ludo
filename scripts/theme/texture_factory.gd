@@ -11,7 +11,7 @@ static func fill(theme: LudoTheme) -> void:
 	theme.walnut_texture = _file("res://assets/theme/walnut.png")
 	theme.pawn_textures.clear()
 	for name in ["red", "green", "yellow", "blue"]:
-		theme.pawn_textures.append(_file("res://assets/theme/pawn_%s.png" % name))
+		theme.pawn_textures.append(_file("res://assets/board3d/pawn-%s.png" % name))
 	theme.avatar_textures.clear()
 	for name in ["mia", "leo", "finn", "zoe"]:
 		theme.avatar_textures.append(_file("res://assets/theme/avatar_%s.png" % name))

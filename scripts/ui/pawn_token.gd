@@ -4,8 +4,8 @@ extends Control
 signal pressed(seat_i: int, token_i: int)
 
 ## Pawn image is 401×788. The anchor is the middle of the base.
-const IMAGE_SIZE := Vector2(401, 788)
-const ANCHOR_PX := Vector2(200.5, 738)
+const IMAGE_SIZE := Vector2(802, 1576)
+const ANCHOR_PX := Vector2(401, 1400)
 const SHADOW_SIZE := Vector2(428, 186)
 
 var seat_i := 0
@@ -53,9 +53,12 @@ func _draw() -> void:
 	if tex != null:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 	if selected:
-		var pulse := 0.45 + 0.25 * sin(float(Time.get_ticks_msec()) / 200.0)
-		var head := Vector2(size.x * 0.5, size.y * 0.2)
-		draw_arc(head, size.x * 0.42, 0.0, TAU, 28, Color("e2b341"), maxf(3.0, size.x * 0.09), true)
+		var pulse := 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) / 160.0)
+		var head := Vector2(size.x * 0.5, size.y * 0.28)
+		var rad := size.x * 0.72
+		draw_circle(head, rad, Color(1.0, 0.82, 0.25, 0.28 * pulse))
+		draw_arc(head, rad, 0.0, TAU, 36, Color(1.0, 0.9, 0.4, 0.98), maxf(5.0, size.x * 0.14), true)
+		draw_arc(head, rad * 1.22, 0.0, TAU, 36, Color(1.0, 0.72, 0.16, 0.7 * pulse), maxf(3.0, size.x * 0.07), true)
 	if Session != null and bool(Session.settings.get("colorblind", false)):
 		var mark := "RGBY"[clampi(seat_i, 0, 3)]
 		var font := Session.ui_font()
