@@ -163,12 +163,10 @@ func _demo_state() -> MatchState:
 	state.current = 0
 	state.phase = MatchState.PHASE_ROLL
 	state.roll = 5
-	# Painted stars sit on the art safe cells, one step ahead of the engine's
-	# safe indices. These progress values stand on those stars, plus a pair
-	# and a full yard, so the shot can be compared with the approved preview.
-	_set_progress(state, 0, [1, 1, 9, -1])
-	_set_progress(state, 1, [1, -1, -1, -1])
-	_set_progress(state, 2, [1, -1, -1, -1])
+	# Progress 0 is the painted start star: a token that has just left base.
+	_set_progress(state, 0, [0, -1, -1, -1])
+	_set_progress(state, 1, [-1, -1, -1, -1])
+	_set_progress(state, 2, [-1, -1, -1, -1])
 	_set_progress(state, 3, [-1, -1, -1, -1])
 	return state
 
@@ -182,7 +180,7 @@ func _demo_win() -> MatchState:
 		state.players[i].rank = i + 1
 		state.players[i].finished = i == 0
 		if i == 0:
-			_set_progress(state, i, [57, 57, 57, 57])
+			_set_progress(state, i, [BoardGeometry.FINISH, BoardGeometry.FINISH, BoardGeometry.FINISH, BoardGeometry.FINISH])
 	return state
 
 

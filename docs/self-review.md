@@ -44,6 +44,10 @@ Compared the 1.0.2 screenshots with the approved board and setup mockups.
 
 A second look at home, setup, settings, mid-match, and win: grain is straight, names and START are heavy, yards are coloured, and the Computer pill shows the whole word. 604 checks, `ALL CHECKS PASSED`.
 
+## Pass 9 — stars match the engine (1.0.8)
+
+The ring is the painted track. Leaving base lands on the coloured start star. The eight safe squares are the eight painted stars. After the 51 track squares (the start counted as the first), the token is on the cream square directly in front of its lane, then the five lane squares, then the centre. The phone shot shows a red token that has just left base sitting on the red star.
+
 ## Pass 8 — painted board (1.0.7)
 
 The match board, pawns, shadow, die, and die tray are the regenerated 3D art. The frame is the dark walnut in `board-empty.png`. A pawn's base sits on the cell centre, 0.06 of a cell above it on the track and the home lane, and 0.18 of a cell below it in a yard socket. The body is 0.56 of a cell. The shadow is centred on that same point and scaled with the pawn, and the lower part of a star still shows. Two or three pawns on one square shrink to 0.80 and spread sideways. Four or more draw as two pawns plus a count badge. Pawns are drawn from the top of the screen downward.

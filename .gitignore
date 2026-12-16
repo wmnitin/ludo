@@ -13,6 +13,11 @@ build/
 build-apk/
 android/
 
+# Play upload key. The keystore and credentials live in the agent store.
+*.keystore
+*.jks
+credentials.txt
+
 # Reference mockups are local design input, not runtime assets
 ludo-designs/
 

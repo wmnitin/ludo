@@ -5,18 +5,23 @@ extends RefCounted
 ## Coordinates are Vector2i(column, row). Row 0 is the top, column 0 is the left.
 ## Colours sit clockwise: red top-left, green top-right, yellow bottom-right, blue bottom-left.
 ##
-## The main track is 52 squares, clockwise. Index 0 is red's start.
-## Each colour's coloured column is 5 squares, then one step into the centre.
+## The main ring is 52 squares, clockwise, in the same order as layout.json.
+## Index 0 is red's painted start star. Each colour walks 51 of those squares,
+## counting the start star as the first: progress 0 is that star, and progress
+## 50 is the cream square directly in front of its home lane. The ring square
+## immediately before its own start is left for the other colours; this colour
+## turns into the lane instead. Then five lane squares and the centre.
 ## Progress values used by the rules engine:
 ##   -1        base
-##   0..51     main track (0 is that colour's start square)
-##   52..56    home column, outside toward the centre
-##   57        centre (home)
+##   0..50     this colour's track (0 is the painted start star)
+##   51..55    home column, outside toward the centre
+##   56        centre (home)
 
 const TRACK_LEN := 52
 const HOME_LEN := 5
-const HOME_ENTER := 52
-const FINISH := 57
+const LAST_TRACK := 50
+const HOME_ENTER := 51
+const FINISH := 56
 
 const COLOR_COUNT := 4
 const RED := 0
@@ -30,20 +35,18 @@ const STAR_INDEX: Array[int] = [8, 21, 34, 47]
 ## Clockwise track. Four inner corners meet diagonally; that is how a 15×15
 ## Ludo cross turns. Every other step is orthogonal.
 const TRACK: Array[Vector2i] = [
-	Vector2i(0, 6), Vector2i(1, 6), Vector2i(2, 6), Vector2i(3, 6), Vector2i(4, 6), Vector2i(5, 6),
+	Vector2i(1, 6), Vector2i(2, 6), Vector2i(3, 6), Vector2i(4, 6), Vector2i(5, 6),
 	Vector2i(6, 5), Vector2i(6, 4), Vector2i(6, 3), Vector2i(6, 2), Vector2i(6, 1), Vector2i(6, 0),
 	Vector2i(7, 0), Vector2i(8, 0),
 	Vector2i(8, 1), Vector2i(8, 2), Vector2i(8, 3), Vector2i(8, 4), Vector2i(8, 5),
 	Vector2i(9, 6), Vector2i(10, 6), Vector2i(11, 6), Vector2i(12, 6), Vector2i(13, 6), Vector2i(14, 6),
-	Vector2i(14, 7),
-	Vector2i(14, 8),
+	Vector2i(14, 7), Vector2i(14, 8),
 	Vector2i(13, 8), Vector2i(12, 8), Vector2i(11, 8), Vector2i(10, 8), Vector2i(9, 8),
 	Vector2i(8, 9), Vector2i(8, 10), Vector2i(8, 11), Vector2i(8, 12), Vector2i(8, 13), Vector2i(8, 14),
-	Vector2i(7, 14),
-	Vector2i(6, 14),
+	Vector2i(7, 14), Vector2i(6, 14),
 	Vector2i(6, 13), Vector2i(6, 12), Vector2i(6, 11), Vector2i(6, 10), Vector2i(6, 9),
 	Vector2i(5, 8), Vector2i(4, 8), Vector2i(3, 8), Vector2i(2, 8), Vector2i(1, 8), Vector2i(0, 8),
-	Vector2i(0, 7),
+	Vector2i(0, 7), Vector2i(0, 6),
 ]
 
 ## Five home-column squares per colour, from the outside toward the centre.
@@ -115,7 +118,7 @@ static func home_cell(color: int, progress: int) -> Vector2i:
 static func anchor(color: int, progress: int, slot: int) -> Vector2:
 	if progress < 0:
 		return YARD[color][slot]
-	if progress <= 51:
+	if progress <= LAST_TRACK:
 		var cell := track_cell(color, progress)
 		return Vector2(cell.x, cell.y)
 	if progress < FINISH:

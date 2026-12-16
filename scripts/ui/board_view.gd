@@ -163,7 +163,7 @@ func _cell_for(state: MatchState, move: Dictionary) -> Vector2i:
 	var dest := int(move.to)
 	if dest < 0:
 		return Vector2i(0, 0)
-	if dest <= 51:
+	if dest <= BoardGeometry.LAST_TRACK:
 		return BoardGeometry.track_cell(color, dest)
 	if dest < BoardGeometry.FINISH:
 		return BoardGeometry.home_cell(color, dest)
@@ -223,7 +223,7 @@ func _anchor_point(color: int, progress: int, slot: int, dx_cells: float) -> Vec
 		var yard: Vector2 = YARD_PX[color][slot]
 		center = _board_rect.position + yard * (_board_rect.size.x / IMAGE_PX)
 		dy = YARD_DY
-	elif progress <= 51:
+	elif progress <= BoardGeometry.LAST_TRACK:
 		var cell := BoardGeometry.track_cell(color, progress)
 		center = _origin + (Vector2(cell) + Vector2(0.5, 0.5)) * cell_size
 		dy = TRACK_DY

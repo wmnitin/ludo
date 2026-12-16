@@ -51,9 +51,10 @@ func _geometry() -> void:
 		var nxt: Vector2i = BoardGeometry.TRACK[posmod(i + 1, 52)]
 		check(BoardGeometry.chebyshev(cell, nxt) == 1, "track step %d is a king-move" % i)
 	for color in 4:
-		var prev: Vector2i = BoardGeometry.TRACK[posmod(BoardGeometry.START_INDEX[color] - 1, 52)]
+		var entry: Vector2i = BoardGeometry.track_cell(color, BoardGeometry.LAST_TRACK)
 		var first: Vector2i = BoardGeometry.HOME[color][0]
-		check(BoardGeometry.chebyshev(prev, first) == 1, "home entry adjacent for colour %d" % color)
+		var straight := absi(entry.x - first.x) + absi(entry.y - first.y)
+		check(straight == 1, "home entry is the square directly in front for colour %d" % color)
 		check(BoardGeometry.HOME[color].size() == 5, "five home squares for colour %d" % color)
 		for step in BoardGeometry.HOME[color].size():
 			var home_cell: Vector2i = BoardGeometry.HOME[color][step]
@@ -85,6 +86,50 @@ func _geometry() -> void:
 		for x in range(6, 9):
 			covered[x + y * 15] = true
 	check(covered.size() == 225, "every cell of the 15×15 board has a role, got %d" % covered.size())
+	_painted_board()
+
+
+func _painted_board() -> void:
+	var file := FileAccess.open("res://assets/board3d/layout.json", FileAccess.READ)
+	check(file != null, "layout.json opens")
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	check(parsed is Dictionary, "layout.json parses")
+	if not parsed is Dictionary:
+		return
+	var layout: Dictionary = parsed
+	var painted: Array = layout.track
+	var safe_indices: Array = layout.safe_indices
+	var starts: Dictionary = layout.start_index
+	var entries: Dictionary = layout.lane_entry_after_track_index
+	var names: Array[String] = ["red", "green", "yellow", "blue"]
+	check(painted.size() == BoardGeometry.TRACK.size(), "painted track length matches the engine")
+	var safe := {}
+	for item in painted:
+		var index := int(item.index)
+		var cell := Vector2i(int(item.col), int(item.row))
+		check(BoardGeometry.TRACK[index] == cell, "track index %d is the painted cell" % index)
+		if bool(item.safe):
+			safe[index] = true
+	check(safe.size() == 8, "the board paints eight safe squares")
+	for index in safe_indices:
+		check(bool(safe[int(index)]), "safe_indices lists a painted star")
+		check(BoardGeometry.is_safe(int(index), true, true), "painted safe index %d is safe in the engine" % int(index))
+	for i in BoardGeometry.TRACK_LEN:
+		check(BoardGeometry.is_safe(i, true, true) == safe.has(i), "engine safe set matches the painted stars at %d" % i)
+	check(BoardGeometry.LAST_TRACK + 1 == 51, "a colour walks 51 track squares, counting its start")
+	check(BoardGeometry.HOME_ENTER == BoardGeometry.LAST_TRACK + 1, "the lane starts on the step after the entry square")
+	check(BoardGeometry.FINISH == BoardGeometry.HOME_ENTER + BoardGeometry.HOME_LEN, "the centre follows the five lane squares")
+	for color in 4:
+		var start_i := int(starts[names[color]])
+		var entry_i := int(entries[names[color]])
+		var start_cell := Vector2i(int(painted[start_i].col), int(painted[start_i].row))
+		var entry_cell := Vector2i(int(painted[entry_i].col), int(painted[entry_i].row))
+		check(BoardGeometry.track_cell(color, 0) == start_cell, "colour %d leaves base on its painted start star" % color)
+		check(BoardGeometry.is_start(start_i), "painted start index is a start square")
+		check(BoardGeometry.track_cell(color, BoardGeometry.LAST_TRACK) == entry_cell, "colour %d reaches the painted home-lane entry" % color)
+		check(posmod(entry_i - start_i, BoardGeometry.TRACK_LEN) == BoardGeometry.LAST_TRACK, "entry is 50 moves, 51 squares, from the start")
 
 
 func _leave_base() -> void:
@@ -132,26 +177,27 @@ func _movement_and_home() -> void:
 	check(state.players[0].progress[0] == 14, "progress is 14")
 	check(BoardGeometry.global_index(0, 14) == 14, "red progress matches the global track")
 
-	_sit(state, 0, 0, 56)
+	var last_home := BoardGeometry.HOME_ENTER + BoardGeometry.HOME_LEN - 1
+	_sit(state, 0, 0, last_home)
 	state.current = 0
 	state.roll = 1
 	state.phase = MatchState.PHASE_MOVE
 	# Other tokens are still in base, so this does not finish the player.
 	var home := RulesEngine.legal_moves(state)
-	check(home.size() == 1 and int(home[0].to) == 57, "exact 1 enters the centre from the last home square")
+	check(home.size() == 1 and int(home[0].to) == BoardGeometry.FINISH, "exact 1 enters the centre from the last home square")
 	state.roll = 2
 	check(RulesEngine.legal_moves(state).is_empty(), "a 2 cannot overshoot the centre")
 	state.roll = 1
 	var reached := RulesEngine.apply(state, RulesEngine.legal_moves(state)[0])
-	check(reached.reached_home and state.players[0].progress[0] == 57, "token reaches the centre")
+	check(reached.reached_home and state.players[0].progress[0] == BoardGeometry.FINISH, "token reaches the centre")
 	check(reached.bonus and state.current == 0, "reaching home grants another roll")
 
-	_sit(state, 0, 1, 54)
+	_sit(state, 0, 1, BoardGeometry.HOME_ENTER + 2)
 	state.roll = 4
 	state.phase = MatchState.PHASE_MOVE
 	check(RulesEngine.legal_moves(state).is_empty(), "must be exact when still short of the centre by less than the roll")
 	state.roll = 3
-	check(int(RulesEngine.legal_moves(state)[0].to) == 57, "exact roll from the third home square reaches the centre")
+	check(int(RulesEngine.legal_moves(state)[0].to) == BoardGeometry.FINISH, "exact roll from the third home square reaches the centre")
 
 
 func _capture_and_safe() -> void:
@@ -222,10 +268,10 @@ func _extra_rolls_and_sixes() -> void:
 
 	# No legal use of a six still grants another roll.
 	var stuck := _two()
-	_sit(stuck, 0, 0, 56)
-	stuck.players[0].progress[1] = 57
-	stuck.players[0].progress[2] = 57
-	stuck.players[0].progress[3] = 57
+	_sit(stuck, 0, 0, BoardGeometry.HOME_ENTER + BoardGeometry.HOME_LEN - 1)
+	stuck.players[0].progress[1] = BoardGeometry.FINISH
+	stuck.players[0].progress[2] = BoardGeometry.FINISH
+	stuck.players[0].progress[3] = BoardGeometry.FINISH
 	stuck.current = 0
 	stuck.phase = MatchState.PHASE_ROLL
 	stuck.forced_rolls = [6]
@@ -266,8 +312,8 @@ func _win_modes() -> void:
 	var full := _two()
 	full.rules.finish_mode = RulesConfig.FULL_PLACEMENT
 	for token in 3:
-		full.players[0].progress[token] = 57
-	_sit(full, 0, 3, 56)
+		full.players[0].progress[token] = BoardGeometry.FINISH
+	_sit(full, 0, 3, BoardGeometry.HOME_ENTER + BoardGeometry.HOME_LEN - 1)
 	full.current = 0
 	full.roll = 1
 	full.phase = MatchState.PHASE_MOVE
@@ -278,8 +324,8 @@ func _win_modes() -> void:
 
 	var first := _four(RulesConfig.SIX_ONLY, RulesConfig.FIRST_WINS)
 	for token in 3:
-		first.players[0].progress[token] = 57
-	_sit(first, 0, 3, 56)
+		first.players[0].progress[token] = BoardGeometry.FINISH
+	_sit(first, 0, 3, BoardGeometry.HOME_ENTER + BoardGeometry.HOME_LEN - 1)
 	first.current = 0
 	first.roll = 1
 	first.phase = MatchState.PHASE_MOVE
@@ -290,8 +336,8 @@ func _win_modes() -> void:
 
 	var ongoing := _four(RulesConfig.SIX_ONLY, RulesConfig.FULL_PLACEMENT)
 	for token in 3:
-		ongoing.players[0].progress[token] = 57
-	_sit(ongoing, 0, 3, 56)
+		ongoing.players[0].progress[token] = BoardGeometry.FINISH
+	_sit(ongoing, 0, 3, BoardGeometry.HOME_ENTER + BoardGeometry.HOME_LEN - 1)
 	ongoing.current = 0
 	ongoing.roll = 1
 	ongoing.phase = MatchState.PHASE_MOVE
@@ -314,15 +360,15 @@ func _stacking_and_exact_flag() -> void:
 	check(blocked.size() == 1 and int(blocked[0].token) == 1, "stacking can be turned off in the rules config")
 
 	var loose := _two()
-	_sit(loose, 0, 0, 55)
+	_sit(loose, 0, 0, BoardGeometry.FINISH - 2)
 	for token in range(1, 4):
-		loose.players[0].progress[token] = 57
+		loose.players[0].progress[token] = BoardGeometry.FINISH
 	loose.rules.exact_to_home = false
 	loose.current = 0
 	loose.roll = 6
 	loose.phase = MatchState.PHASE_MOVE
 	var over := RulesEngine.legal_moves(loose)
-	check(over.size() == 1 and int(over[0].to) == 57, "with exact-home off, a long roll still enters the centre")
+	check(over.size() == 1 and int(over[0].to) == BoardGeometry.FINISH, "with exact-home off, a long roll still enters the centre")
 
 
 func _serialization() -> void:
@@ -397,14 +443,14 @@ func _bot_preferences() -> void:
 	check(int(moves[best].to) == 9, "an aggressive bot prefers the capture")
 
 	var rush := _two()
-	_sit(rush, 0, 0, 56)
+	_sit(rush, 0, 0, BoardGeometry.HOME_ENTER + BoardGeometry.HOME_LEN - 1)
 	_sit(rush, 0, 1, 12)
 	rush.current = 0
 	rush.roll = 1
 	rush.phase = MatchState.PHASE_MOVE
 	var rush_moves := RulesEngine.legal_moves(rush)
 	var rush_best := BotAI.best_index(rush, rush_moves, BotAI.RUSHING)
-	check(int(rush_moves[rush_best].to) == 57, "a rushing bot takes the move that reaches home")
+	check(int(rush_moves[rush_best].to) == BoardGeometry.FINISH, "a rushing bot takes the move that reaches home")
 
 	var hits := 0
 	for trial in 40:

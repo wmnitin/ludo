@@ -72,7 +72,7 @@ static func describe(state: MatchState, move: Dictionary) -> Dictionary:
 	var from_p := int(move.get("from", -1))
 	var captures := _captures(state, seat_i, dest)
 	var reached := dest >= BoardGeometry.FINISH
-	var on_track := dest >= 0 and dest <= 51
+	var on_track := dest >= 0 and dest <= BoardGeometry.LAST_TRACK
 	var safe := false
 	if on_track:
 		var color := int(state.players[seat_i].color)
@@ -82,7 +82,7 @@ static func describe(state: MatchState, move: Dictionary) -> Dictionary:
 	if on_track:
 		danger = threat_distance(state, seat_i, dest)
 	var was := 0
-	if from_p >= 0 and from_p <= 51:
+	if from_p >= 0 and from_p <= BoardGeometry.LAST_TRACK:
 		was = threat_distance(state, seat_i, from_p)
 	var gain := 8 if from_p < 0 else dest - from_p
 	return {
@@ -165,7 +165,7 @@ static func apply(state: MatchState, move: Dictionary) -> Dictionary:
 ## How soon an enemy already on the track can land on this progress.
 ## 0 means nobody can capture it on their next roll.
 static func threat_distance(state: MatchState, seat_i: int, progress: int) -> int:
-	if progress < 0 or progress > 51:
+	if progress < 0 or progress > BoardGeometry.LAST_TRACK:
 		return 0
 	var color := int(state.players[seat_i].color)
 	var global_i := BoardGeometry.global_index(color, progress)
@@ -179,14 +179,14 @@ static func threat_distance(state: MatchState, seat_i: int, progress: int) -> in
 		if not other.active:
 			continue
 		for enemy_progress in other.progress:
-			if enemy_progress < 0 or enemy_progress > 51:
+			if enemy_progress < 0 or enemy_progress > BoardGeometry.LAST_TRACK:
 				continue
 			var enemy_global := BoardGeometry.global_index(other.color, enemy_progress)
 			var dist := posmod(global_i - enemy_global, BoardGeometry.TRACK_LEN)
 			if dist < 1 or dist > 6:
 				continue
 			# An enemy who would turn into their own column cannot reach us.
-			if enemy_progress + dist > 51:
+			if enemy_progress + dist > BoardGeometry.LAST_TRACK:
 				continue
 			if nearest == 0 or dist < nearest:
 				nearest = dist
@@ -205,7 +205,7 @@ static func check_invariants(state: MatchState) -> String:
 				return "progress out of range for seat %d" % seat_i
 			if p >= BoardGeometry.FINISH:
 				home += 1
-			if p >= 0 and p <= 51:
+			if p >= 0 and p <= BoardGeometry.LAST_TRACK:
 				var g := BoardGeometry.global_index(seat.color, p)
 				if not occupied.has(g):
 					occupied[g] = {}
@@ -265,7 +265,7 @@ static func _move_for(state: MatchState, seat_i: int, token: int, roll_value: in
 
 static func _captures(state: MatchState, seat_i: int, dest: int) -> Array:
 	var hits: Array = []
-	if dest < 0 or dest > 51:
+	if dest < 0 or dest > BoardGeometry.LAST_TRACK:
 		return hits
 	var color := int(state.players[seat_i].color)
 	var global_i := BoardGeometry.global_index(color, dest)
@@ -279,7 +279,7 @@ static func _captures(state: MatchState, seat_i: int, dest: int) -> Array:
 			continue
 		for token in 4:
 			var progress := int(other.progress[token])
-			if progress < 0 or progress > 51:
+			if progress < 0 or progress > BoardGeometry.LAST_TRACK:
 				continue
 			if BoardGeometry.global_index(other.color, progress) != global_i:
 				continue
