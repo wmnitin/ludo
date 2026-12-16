@@ -82,6 +82,7 @@ func _draw() -> void:
 	var spots: Array = _PIPS[clampi(face, 1, 6)]
 	for spot in spots:
 		var at: Vector2 = rect.position + Vector2(float(spot.x) * rect.size.x, float(spot.y) * rect.size.y)
-		draw_circle(at + Vector2(1.2, 1.4), pip_r, Color(theme.walnut_deep, 0.35))
-		draw_circle(at, pip_r, theme.walnut_deep)
-		draw_circle(at + Vector2(-pip_r * 0.25, -pip_r * 0.25), pip_r * 0.28, Color(1, 1, 1, 0.35))
+		var red := Color("d23b32")
+		draw_circle(at + Vector2(1.0, 1.2), pip_r, Color(0.4, 0.08, 0.06, 0.35))
+		draw_circle(at, pip_r, red)
+		draw_circle(at + Vector2(-pip_r * 0.28, -pip_r * 0.28), pip_r * 0.22, Color(1, 0.75, 0.7, 0.45))

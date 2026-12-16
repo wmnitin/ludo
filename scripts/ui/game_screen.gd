@@ -44,6 +44,20 @@ func begin(match_state: MatchState) -> void:
 
 func _build() -> void:
 	WoodDraw.add_background(self)
+	var bar := Control.new()
+	bar.name = "Bar"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.draw.connect(_draw_bar)
+	add_child(bar)
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "Ludo"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	if Session.theme != null:
+		title.add_theme_color_override("font_color", Session.theme.ink)
+	add_child(title)
 	var pause := WoodButton.new()
 	pause.name = "Pause"
 	pause.glyph = "pause"
@@ -85,6 +99,9 @@ func _build() -> void:
 	Session.apply_font(self)
 	_plain_on_linen(_status)
 	_plain_on_linen(_rule)
+	_plain_on_linen(title)
+	_status.visible = false
+	_rule.visible = false
 
 
 func _build_overlay(node_name: String, title: String, button_text: String, action: Callable) -> void:
@@ -146,36 +163,38 @@ func _layout() -> void:
 	WoodDraw.fit_linen(self)
 	var metrics := LayoutMetrics.compute(vp, SafeArea.insets(self))
 	var header: Rect2 = metrics.header
+	var bar: Control = get_node("Bar")
+	bar.position = header.position
+	bar.size = header.size
+	bar.queue_redraw()
 	var pause: Control = get_node("Pause")
-	pause.position = header.position
-	pause.size = Vector2(header.size.y, header.size.y)
-	_status.position = Vector2(header.position.x + header.size.y + 8, header.position.y)
-	_status.size = Vector2(maxf(80.0, header.size.x - header.size.y - 240.0), header.size.y)
-	_rule.position = Vector2(header.end.x - 220, header.position.y)
-	_rule.size = Vector2(210, header.size.y)
-	_rule.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var top: Rect2 = metrics.top_cards
-	var gap := 12.0
-	var card_w := (top.size.x - gap) * 0.5
-	cards[0].position = top.position
-	cards[0].size = Vector2(card_w, top.size.y)
-	cards[1].position = Vector2(top.position.x + card_w + gap, top.position.y)
-	cards[1].size = cards[0].size
+	var pause_s := header.size.y - 18.0
+	pause.position = header.position + Vector2(12, 9)
+	pause.size = Vector2(pause_s, pause_s)
+	var title: Control = get_node("Title")
+	title.position = header.position
+	title.size = header.size
 	var board_rect: Rect2 = metrics.board
 	board.position = board_rect.position
 	board.size = board_rect.size
+	var top_cards: Rect2 = metrics.top_cards
+	var plate := minf((board_rect.size.x - 24.0) / 3.2, top_cards.size.y)
+	var top_y: float = top_cards.position.y + maxf(0.0, top_cards.size.y - plate)
+	cards[0].position = Vector2(board_rect.position.x, top_y)
+	cards[0].size = Vector2(plate, plate)
+	cards[1].position = Vector2(board_rect.end.x - plate, top_y)
+	cards[1].size = cards[0].size
 	var bottom: Rect2 = metrics.bottom
-	var side := minf(bottom.size.x * 0.34, 280.0)
-	cards[3].position = bottom.position
-	cards[3].size = Vector2(side, bottom.size.y * 0.72)
-	cards[2].position = Vector2(bottom.end.x - side, bottom.position.y)
+	cards[3].position = Vector2(board_rect.position.x, bottom.position.y)
+	cards[3].size = Vector2(plate, plate)
+	cards[2].position = Vector2(board_rect.end.x - plate, bottom.position.y)
 	cards[2].size = cards[3].size
-	var dice_size := minf(bottom.size.y * 0.7, 168.0)
-	dice.size = Vector2(dice_size, dice_size)
-	dice.position = metrics.dice - dice.size * 0.5
 	var tray: Control = get_node("Tray")
-	tray.position = dice.position - Vector2(18, 16)
-	tray.size = dice.size + Vector2(36, 36)
+	tray.size = Vector2(plate, plate)
+	tray.position = Vector2(board_rect.position.x + (board_rect.size.x - plate) * 0.5, bottom.position.y)
+	var dice_size := plate * 0.62
+	dice.size = Vector2(dice_size, dice_size)
+	dice.position = tray.position + (tray.size - dice.size) * 0.5
 	tray.queue_redraw()
 	_layout_overlay("Pass")
 	_layout_overlay("PauseOverlay")
@@ -206,6 +225,13 @@ func _layout_overlay(node_name: String) -> void:
 		var home: Control = layer.get_node("Home")
 		home.position = Vector2(button.position.x, restart.position.y + 120)
 		home.size = button.size
+
+
+func _draw_bar() -> void:
+	var bar: Control = get_node("Bar")
+	if Session.theme == null:
+		return
+	WoodDraw.panel(bar, Rect2(Vector2.ZERO, bar.size), bar.size.y * 0.42, Session.theme, false, Color(0.62, 0.42, 0.24, 0.28))
 
 
 func _draw_tray() -> void:
@@ -384,6 +410,7 @@ func _animate(move: Dictionary, gen: int) -> void:
 	Session.save_match(state)
 	var seat: MatchState.Seat = state.players[seat_i]
 	var pawn := board.pawn(seat_i, token_i)
+	pawn.visible = true
 	pawn.z_index = 30
 	var pts := board.route_pixels(seat.color, from_p, int(move.to), token_i)
 	for i in range(1, pts.size()):

@@ -11,9 +11,9 @@ static func compute(vp: Vector2, inset: Vector4) -> Dictionary:
 	var right := maxf(inset.z, 16.0)
 	var bottom := maxf(inset.w, 18.0)
 	var width := maxf(120.0, vp.x - left - right)
-	var header_h := clampf(vp.y * 0.052, 60.0, 88.0)
-	var top_h := clampf(vp.y * 0.085, 104.0, 148.0)
-	var bottom_h := clampf(vp.y * 0.155, 160.0, 230.0)
+	var header_h := clampf(vp.y * 0.05, 68.0, 96.0)
+	var top_h := clampf(width * 0.30, 150.0, 250.0)
+	var bottom_h := top_h
 	var gap := 10.0
 	var y := top
 	var header := Rect2(left, y, width, header_h)

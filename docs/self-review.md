@@ -44,6 +44,10 @@ Compared the 1.0.2 screenshots with the approved board and setup mockups.
 
 A second look at home, setup, settings, mid-match, and win: grain is straight, names and START are heavy, yards are coloured, and the Computer pill shows the whole word. 604 checks, `ALL CHECKS PASSED`.
 
+## Pass 6 — in-game screen (1.0.5)
+
+The match screen follows the approved dark-walnut layout: a wood bar with a round pause button and the title Ludo, square plates above and below the board, and the die tray between the bottom plates. Pawns sit inside the squares. Two of the same colour on one square draw as one pawn with a count. The die uses red pips.
+
 ## Pass 5 — fit and type on linen (1.0.4)
 
 The Computer pill on the bottom player cards stays inside the card with padding. Setup names sit in their own column, with an ellipsis if a name is long, and a gap before the You / Computer / Off control. Header, Leave base, and the ThinkPuff footer are solid dark brown on the linen, with no outline. The win crown is larger and sits fully on the plaque.

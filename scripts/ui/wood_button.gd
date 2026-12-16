@@ -25,7 +25,7 @@ func _draw() -> void:
 	if theme == null:
 		return
 	var rect := Rect2(Vector2.ZERO, size)
-	var radius := minf(size.y * 0.34, 40.0)
+	var radius := size.x * 0.5 if glyph == "pause" and absf(size.x - size.y) < 4.0 else minf(size.y * 0.34, 40.0)
 	WoodDraw.panel(self, rect, radius, theme, button_pressed)
 	if glyph != "":
 		_draw_icon(rect, theme)

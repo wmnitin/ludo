@@ -40,21 +40,40 @@ func sync(state: MatchState, selectable: Dictionary) -> void:
 			pawn.visible = show
 			if not show:
 				continue
-			var key := _key(seat.color, int(seat.progress[token_i]))
+			var progress := int(seat.progress[token_i])
+			var key := "yard:%d:%d" % [seat.color, token_i] if progress < 0 else _cell_key(seat.color, progress)
 			if not groups.has(key):
 				groups[key] = []
 			groups[key].append(pawn)
 	for key in groups.keys():
 		var group: Array = groups[key]
+		var same_color := true
+		var first_color := int(state.players[group[0].seat_i].color)
+		for pawn in group:
+			if int(state.players[pawn.seat_i].color) != first_color:
+				same_color = false
+		var stacked := same_color and group.size() >= 2 and not str(key).begins_with("yard")
+		var shown: PawnToken = group[0]
+		if stacked:
+			for pawn in group:
+				var id := "%d:%d" % [pawn.seat_i, pawn.token_i]
+				if selectable.has(id):
+					shown = pawn
 		for index in group.size():
 			var pawn: PawnToken = group[index]
 			var seat: MatchState.Seat = state.players[pawn.seat_i]
 			var center := pixel_for(seat.color, int(seat.progress[pawn.token_i]), pawn.token_i)
-			center += _stack_nudge(index, group.size())
+			if stacked:
+				pawn.visible = pawn == shown
+				pawn.stack_count = group.size() if pawn == shown else 0
+			else:
+				pawn.visible = true
+				pawn.stack_count = 0
+				center += _stack_nudge(index, group.size())
 			_place(pawn, center)
 			var id := "%d:%d" % [pawn.seat_i, pawn.token_i]
 			pawn.selected = selectable.has(id)
-			pawn.mouse_filter = Control.MOUSE_FILTER_STOP if pawn.selected else Control.MOUSE_FILTER_IGNORE
+			pawn.mouse_filter = Control.MOUSE_FILTER_STOP if pawn.selected and pawn.visible else Control.MOUSE_FILTER_IGNORE
 			pawn.queue_redraw()
 	queue_redraw()
 
@@ -69,7 +88,9 @@ func show_moves(state: MatchState, moves: Array) -> void:
 		selectable["%d:%d" % [seat_i, token_i]] = true
 		var cell := _cell_for(state, move)
 		cells.append(cell)
-		_targets["%d,%d" % [cell.x, cell.y]] = {"seat": seat_i, "token": token_i}
+		var cell_key := "%d,%d" % [cell.x, cell.y]
+		if not _targets.has(cell_key):
+			_targets[cell_key] = {"seat": seat_i, "token": token_i}
 	_highlight = cells
 	sync(state, selectable)
 
@@ -118,34 +139,32 @@ func _draw() -> void:
 	if theme == null or size.x < 20.0:
 		return
 	_layout_geometry()
-	for i in 5:
-		var spread := 6.0 + float(i) * 6.0
-		var shadow := Rect2(spread * 0.25, 18.0 + float(i) * 3.0, size.x - spread * 0.15, size.y - 6.0)
-		draw_colored_polygon(WoodDraw.rounded(shadow, 40), Color(theme.walnut_deep, 0.06))
+	for i in 6:
+		var spread := 4.0 + float(i) * 5.0
+		var shadow := Rect2(spread * 0.35, 14.0 + float(i) * 3.0, size.x - spread * 0.2, size.y - 4.0)
+		draw_colored_polygon(WoodDraw.rounded(shadow, 36), Color(0.15, 0.08, 0.04, 0.07))
 	var board := Rect2(Vector2.ZERO, size)
-	WoodDraw.panel(self, board, 32, theme, false)
+	WoodDraw.panel(self, board, 28, theme, false, Color(0.28, 0.15, 0.08, 0.62))
 	for color in 4:
 		_yard(theme, color)
 	for index in BoardGeometry.TRACK.size():
 		var cell: Vector2i = BoardGeometry.TRACK[index]
-		var fill := theme.cream if index % 2 == 0 else theme.inlay
 		var start := BoardGeometry.START_INDEX.find(index)
+		var fill := theme.cream if index % 2 == 0 else Color("f3ead8")
 		if start >= 0:
-			fill = theme.color_of(start).lerp(theme.cream, 0.42)
-		_tile(cell, fill, theme.walnut.lerp(theme.cream_shadow, 0.35))
+			fill = theme.color_of(start).lerp(theme.cream, 0.18)
+		_tile(cell, fill, theme.walnut_deep)
+		if start >= 0:
+			_mark_star(_center_of(cell), cell_size * 0.22, Color("fff8ee"), Color(1, 1, 1, 0.0))
+		elif BoardGeometry.is_star(index):
+			_mark_star(_center_of(cell), cell_size * 0.16, theme.walnut_deep, Color(theme.cream, 0.35))
 		if _highlight.has(cell):
-			_ring(cell, theme.walnut_highlight)
-		if BoardGeometry.is_star(index):
-			var c := _center_of(cell)
-			draw_colored_polygon(WoodDraw.star(c + Vector2(0.6, 1.0), cell_size * 0.26, cell_size * 0.11), theme.walnut_dark)
-			draw_colored_polygon(WoodDraw.star(c, cell_size * 0.24, cell_size * 0.1), theme.star)
-		if start >= 0:
-			_arrow(cell, start, theme)
+			_ring(cell, theme.cream)
 	for color in 4:
 		for step in 5:
 			var home: Vector2i = BoardGeometry.HOME[color][step]
-			var tint: Color = theme.color_of(color).lerp(theme.cream, 0.28)
-			_tile(home, tint, theme.color_of(color).darkened(0.22))
+			var tint: Color = theme.color_of(color).lerp(theme.cream, 0.12)
+			_tile(home, tint, theme.color_of(color).darkened(0.35))
 			if _highlight.has(home):
 				_ring(home, theme.cream)
 	_center(theme)
@@ -154,16 +173,19 @@ func _draw() -> void:
 func _yard(theme: LudoTheme, color: int) -> void:
 	var spots: Array[Vector2] = [Vector2(0, 0), Vector2(9, 0), Vector2(9, 9), Vector2(0, 9)]
 	var origin: Vector2 = spots[color]
-	var rect := Rect2(_origin + (origin + Vector2(0.55, 0.55)) * cell_size, Vector2.ONE * cell_size * 4.9)
+	var rect := Rect2(_origin + (origin + Vector2(0.42, 0.42)) * cell_size, Vector2.ONE * cell_size * 5.16)
 	var col: Color = theme.color_of(color)
-	WoodDraw.panel(self, rect, cell_size * 0.42, theme, false, Color(col.r, col.g, col.b, 0.66))
+	WoodDraw.panel(self, rect, cell_size * 0.38, theme, false, Color(col.r, col.g, col.b, 0.78))
+	var inner := rect.grow(-cell_size * 0.42)
+	draw_colored_polygon(WoodDraw.rounded(inner.grow(cell_size * 0.06), cell_size * 0.28), Color(0, 0, 0, 0.28))
+	WoodDraw.panel(self, inner, cell_size * 0.26, theme, false, Color(1.05, 0.96, 0.84, 0.22))
 	for slot in 4:
 		var at := pixel_for(color, -1, slot)
-		var hole := cell_size * 0.36
-		draw_circle(at + Vector2(0, hole * 0.18), hole, Color(0, 0, 0, 0.35))
-		draw_circle(at, hole, Color(col.darkened(0.48), 1.0))
-		draw_circle(at + Vector2(0, hole * 0.12), hole * 0.68, Color(col.darkened(0.62), 1.0))
-		draw_arc(at + Vector2(-hole * 0.08, -hole * 0.28), hole * 0.38, PI * 1.05, PI * 1.95, 10, Color(1, 1, 1, 0.4), 2.5, true)
+		var hole := cell_size * 0.34
+		draw_circle(at + Vector2(0, hole * 0.12), hole * 1.05, Color(0, 0, 0, 0.28))
+		draw_circle(at, hole, Color(col.darkened(0.55), 1.0))
+		draw_circle(at + Vector2(0, hole * 0.08), hole * 0.72, Color(0.22, 0.12, 0.06, 0.55))
+		draw_arc(at + Vector2(-hole * 0.05, -hole * 0.22), hole * 0.42, PI * 1.1, PI * 1.9, 12, Color(1, 1, 1, 0.28), 2.0, true)
 
 
 func _center(theme: LudoTheme) -> void:
@@ -188,17 +210,24 @@ func _tri(a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
 
 
 func _tile(cell: Vector2i, fill: Color, edge: Color) -> void:
-	var gap := cell_size * 0.14
+	var gap := cell_size * 0.16
 	var rect := Rect2(_origin + Vector2(cell) * cell_size + Vector2(gap, gap) * 0.5, Vector2.ONE * (cell_size - gap))
-	draw_colored_polygon(WoodDraw.rounded(rect.grow(1.5), cell_size * 0.16), edge)
-	draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.14), fill)
-	var inset := rect.grow(-1.5)
-	inset.size.y *= 0.28
-	draw_colored_polygon(WoodDraw.rounded(inset, cell_size * 0.08), Color(1, 1, 1, 0.18))
+	draw_colored_polygon(WoodDraw.rounded(rect.grow(1.2), cell_size * 0.12), edge)
+	draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.1), fill)
+	var lip := Rect2(rect.position + Vector2(2, 2), Vector2(rect.size.x - 4, rect.size.y * 0.22))
+	draw_colored_polygon(WoodDraw.rounded(lip, 3.0), Color(1, 1, 1, 0.22))
+	var foot := Rect2(rect.position + Vector2(3, rect.size.y - 4), Vector2(rect.size.x - 6, 3))
+	draw_colored_polygon(WoodDraw.rounded(foot, 2.0), Color(0, 0, 0, 0.12))
+
+
+func _mark_star(center: Vector2, radius: float, fill: Color, edge: Color) -> void:
+	if edge.a > 0.0:
+		draw_colored_polygon(WoodDraw.star(center + Vector2(0.6, 1.0), radius * 1.05, radius * 0.42), edge)
+	draw_colored_polygon(WoodDraw.star(center, radius, radius * 0.4), fill)
 
 
 func _ring(cell: Vector2i, color: Color) -> void:
-	draw_arc(_center_of(cell), cell_size * 0.34, 0.0, TAU, 24, color, 3.0, true)
+	draw_arc(_center_of(cell), cell_size * 0.28, 0.0, TAU, 24, color, 2.0, true)
 
 
 func _arrow(cell: Vector2i, color: int, theme: LudoTheme) -> void:
@@ -219,8 +248,8 @@ func _layout_geometry() -> void:
 	var frame := size.x * 0.058
 	_origin = Vector2(frame, frame)
 	cell_size = (size.x - frame * 2.0) / 15.0
-	var pawn_h := cell_size * 2.02
-	var pawn_w := pawn_h * 0.48
+	var pawn_w := cell_size * 0.58
+	var pawn_h := cell_size * 0.86
 	for pawn in pawns:
 		if pawn.size != Vector2(pawn_w, pawn_h):
 			pawn.size = Vector2(pawn_w, pawn_h)
@@ -234,12 +263,13 @@ func _place(pawn: PawnToken, center: Vector2) -> void:
 func _stack_nudge(index: int, count: int) -> Vector2:
 	if count <= 1:
 		return Vector2.ZERO
-	var span := cell_size * 0.22
-	return Vector2((float(index) - float(count - 1) * 0.5) * span, (float(index % 2) - 0.5) * span * 0.45)
+	var span := cell_size * 0.16
+	return Vector2((float(index) - float(count - 1) * 0.5) * span, (float(index % 2) - 0.5) * span * 0.35)
 
 
-func _key(color: int, progress: int) -> String:
-	return "%d:%d" % [color, progress]
+func _cell_key(color: int, progress: int) -> String:
+	var anchor := BoardGeometry.anchor(color, progress, 0)
+	return "%d,%d" % [int(anchor.x), int(anchor.y)]
 
 
 func _on_pawn(seat_i: int, token_i: int) -> void:
