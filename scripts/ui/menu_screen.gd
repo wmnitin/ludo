@@ -77,8 +77,9 @@ func _layout() -> void:
 	WoodDraw.fit_linen(self)
 	var inset := SafeArea.insets(self)
 	var gear: Control = get_node("Gear")
-	gear.position = Vector2(vp.x - inset.z - 92, inset.y + 8)
-	gear.size = Vector2(76, 76)
+	var touch := 48.0 * vp.x / 411.43
+	gear.position = Vector2(vp.x - inset.z - touch - 8.0, inset.y + 8)
+	gear.size = Vector2(touch, touch)
 	var width := minf(880.0, vp.x - inset.x - inset.z - 72.0)
 	var buttons: Array[String] = ["Continue", "Play vs Computer", "Pass & Play", "Settings"]
 	var shown := 0

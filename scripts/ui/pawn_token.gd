@@ -55,7 +55,12 @@ func _draw() -> void:
 	if selected:
 		var pulse := 0.45 + 0.25 * sin(float(Time.get_ticks_msec()) / 200.0)
 		var head := Vector2(size.x * 0.5, size.y * 0.2)
-		draw_arc(head, size.x * 0.34, 0.0, TAU, 28, Color(1, 1, 1, pulse), maxf(2.0, size.x * 0.07), true)
+		draw_arc(head, size.x * 0.42, 0.0, TAU, 28, Color("e2b341"), maxf(3.0, size.x * 0.09), true)
+	if Session != null and bool(Session.settings.get("colorblind", false)):
+		var mark := "RGBY"[clampi(seat_i, 0, 3)]
+		var font := Session.ui_font()
+		var mark_size := maxi(12, int(size.x * 0.28))
+		draw_string(font, Vector2(size.x * 0.38, size.y * 0.22), mark, HORIZONTAL_ALIGNMENT_LEFT, -1, mark_size, Color.WHITE)
 	if stack_count >= 4:
 		var badge := Vector2(size.x * 0.9, size.y * 0.16)
 		var rad := badge_radius

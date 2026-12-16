@@ -8,6 +8,7 @@ var audio: AudioBank
 var settings := {}
 var last_specs: Array = []
 var shots := false
+var _last_haptic := 0
 
 
 func _ready() -> void:
@@ -21,7 +22,11 @@ func _ready() -> void:
 		"three_sixes": false,
 		"emoji": true,
 		"vibrate": true,
+		"pass_phone": false,
+		"colorblind": false,
+		"seen_help": false,
 	}
+	_last_haptic = 0
 	var saved := GameSave.read_settings()
 	for key in saved.keys():
 		if key == "last_specs" and typeof(saved[key]) == TYPE_ARRAY:
@@ -50,6 +55,32 @@ func rules_from_settings() -> RulesConfig:
 	rules.finish_mode = int(settings.get("finish_mode", RulesConfig.FULL_PLACEMENT))
 	rules.three_sixes_forfeit = bool(settings.get("three_sixes", false))
 	return rules
+
+
+func pulse(kind: String) -> void:
+	if not bool(settings.get("vibrate", true)):
+		return
+	var now := Time.get_ticks_msec()
+	if kind == "bounce" and now - _last_haptic < 160:
+		return
+	_last_haptic = now
+	match kind:
+		"bounce":
+			Input.vibrate_handheld(8, 0.35)
+		"settle":
+			Input.vibrate_handheld(20, 0.5)
+		"slap":
+			Input.vibrate_handheld(35, 1.0)
+		"safe":
+			Input.vibrate_handheld(18, 0.5)
+		"hop":
+			Input.vibrate_handheld(12, 0.5)
+		"home":
+			Input.vibrate_handheld(15, 0.6)
+		"win":
+			Input.vibrate_handheld(40, 0.8)
+		_:
+			Input.vibrate_handheld(12, 0.4)
 
 
 func step_time() -> float:

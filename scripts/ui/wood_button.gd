@@ -5,6 +5,7 @@ extends Button
 ## instead of the caption.
 
 var glyph := ""
+var primary := false
 
 
 func _init() -> void:
@@ -27,6 +28,8 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	var radius := size.x * 0.5 if glyph == "pause" and absf(size.x - size.y) < 4.0 else minf(size.y * 0.34, 40.0)
 	WoodDraw.panel(self, rect, radius, theme, button_pressed)
+	if primary:
+		draw_rect(rect, Color(0.86, 0.58, 0.18, 0.28))
 	if glyph != "":
 		_draw_icon(rect, theme)
 		return

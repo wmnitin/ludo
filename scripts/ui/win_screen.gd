@@ -3,6 +3,7 @@ extends Control
 
 signal home
 signal replay
+signal change_players
 
 var state: MatchState
 var _bits: Array[Dictionary] = []
@@ -63,8 +64,14 @@ func _build() -> void:
 	var again := WoodButton.new()
 	again.name = "Again"
 	again.text = "Play again"
+	again.primary = true
 	again.pressed.connect(func() -> void: replay.emit())
 	add_child(again)
+	var change := WoodButton.new()
+	change.name = "Change"
+	change.text = "Change players"
+	change.pressed.connect(func() -> void: change_players.emit())
+	add_child(change)
 	var home_button := WoodButton.new()
 	home_button.name = "Home"
 	home_button.text = "Home"
@@ -86,7 +93,7 @@ func _layout() -> void:
 	var top := inset.y + 16.0
 	var bottom := vp.y - inset.w - 12.0
 	var avail := bottom - top
-	var button_h := clampf(avail * 0.08, 96.0, 118.0)
+	var button_h := maxf(48.0 * vp.x / 411.43, clampf(avail * 0.07, 96.0, 118.0))
 	var gap := 16.0
 	var row_h := 92.0
 	var places_h := row_h * 4.0 + gap * 3.0
@@ -95,7 +102,7 @@ func _layout() -> void:
 		row_h = 78.0
 		places_h = row_h * 4.0 + gap * 3.0
 		hero_h = maxf(300.0, avail - places_h - button_h * 2.0 - gap * 3.0)
-	var block := hero_h + places_h + button_h * 2.0 + gap * 3.0
+	var block := hero_h + places_h + button_h * 3.0 + gap * 4.0
 	top += maxf(0.0, (avail - block) * 0.28)
 	var hero: Control = get_node("Hero")
 	hero.position = Vector2((vp.x - width) * 0.5, top)
@@ -110,8 +117,11 @@ func _layout() -> void:
 	var again: Control = get_node("Again")
 	again.position = Vector2((vp.x - width) * 0.5, places.position.y + places.size.y + gap)
 	again.size = Vector2(width, button_h)
+	var change: Control = get_node("Change")
+	change.position = Vector2(again.position.x, again.position.y + button_h + 12.0)
+	change.size = again.size
 	var home_button: Control = get_node("Home")
-	home_button.position = Vector2(again.position.x, again.position.y + button_h + 12.0)
+	home_button.position = Vector2(again.position.x, change.position.y + button_h + 12.0)
 	home_button.size = again.size
 
 

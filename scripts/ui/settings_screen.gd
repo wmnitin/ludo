@@ -33,7 +33,9 @@ func _build() -> void:
 		{"key": "sfx", "label": "Sound effects"},
 		{"key": "music", "label": "Music"},
 		{"key": "vibrate", "label": "Vibration"},
-		{"key": "emoji", "label": "Computer reactions"},
+		{"key": "emoji", "label": "Reactions"},
+		{"key": "pass_phone", "label": "Pass the phone"},
+		{"key": "colorblind", "label": "Colour-blind marks"},
 		{"key": "speed", "label": "Pawn speed", "choices": ["Slow", "Normal", "Fast"]},
 		{"key": "leave_base", "label": "Leave base", "choices": ["6 only", "1 or 6"]},
 		{"key": "finish_mode", "label": "Match length", "choices": ["First winner", "Play for places"]},
@@ -48,7 +50,7 @@ func _build() -> void:
 		add_child(row)
 	var note := Label.new()
 	note.name = "Note"
-	note.text = "Rule changes apply to the next match.\nLudo 1.0.9  ·  ThinkPuff Games"
+	note.text = "Rule changes apply to the next match.\nLudo 1.1.0  ·  ThinkPuff Games"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_size_override("font_size", 22)

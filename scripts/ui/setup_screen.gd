@@ -84,6 +84,7 @@ func _build() -> void:
 	var start := WoodButton.new()
 	start.name = "Start"
 	start.text = "START"
+	start.primary = true
 	start.pressed.connect(_on_start)
 	add_child(start)
 	Session.apply_font(self)
@@ -101,12 +102,13 @@ func _layout() -> void:
 	var inset := SafeArea.insets(self)
 	var back_button: Control = get_node("Back")
 	back_button.position = Vector2(inset.x, inset.y + 6)
-	back_button.size = Vector2(76, 76)
+	var touch := 48.0 * vp.x / 411.43
+	back_button.size = Vector2(touch, touch)
 	var width := minf(940.0, vp.x - inset.x - inset.z - 36.0)
 	var x := (vp.x - width) * 0.5
 	var title_h := 118.0
-	var bar_h := 84.0
-	var start_h := 112.0
+	var bar_h := maxf(48.0 * vp.x / 411.43, 96.0)
+	var start_h := maxf(48.0 * vp.x / 411.43, 112.0)
 	var hint_h := 36.0 if _hint.visible else 0.0
 	var gaps := 14.0
 	var bottom := vp.y - inset.w - 10.0

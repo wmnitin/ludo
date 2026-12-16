@@ -36,6 +36,7 @@ var _board_rect := Rect2()
 var _highlight: Array[Vector2i] = []
 var _selectable := {}
 var _targets := {}
+var _tags := {}
 var pawns: Array[PawnToken] = []
 var _board_tex: Texture2D
 var _shadow_tex: Texture2D
@@ -139,6 +140,7 @@ func show_moves(state: MatchState, moves: Array) -> void:
 	var selectable := {}
 	var cells: Array[Vector2i] = []
 	_targets = {}
+	_tags = {}
 	for move in moves:
 		var seat_i := int(move.seat)
 		var token_i := int(move.token)
@@ -148,6 +150,11 @@ func show_moves(state: MatchState, moves: Array) -> void:
 		var cell_key := "%d,%d" % [cell.x, cell.y]
 		if not _targets.has(cell_key):
 			_targets[cell_key] = {"seat": seat_i, "token": token_i}
+		var info := RulesEngine.describe(state, move)
+		if int(info.get("capture_count", 0)) > 0:
+			_tags[cell_key] = "CAPTURE"
+		elif bool(info.get("lands_safe", false)):
+			_tags[cell_key] = "SAFE"
 	_highlight = cells
 	sync(state, selectable)
 
@@ -155,6 +162,7 @@ func show_moves(state: MatchState, moves: Array) -> void:
 func clear_moves(state: MatchState) -> void:
 	_highlight = []
 	_targets = {}
+	_tags = {}
 	sync(state, {})
 
 
@@ -202,10 +210,19 @@ func _draw() -> void:
 
 
 func _pulse_highlights() -> void:
-	var alpha := 0.18 + 0.1 * sin(float(Time.get_ticks_msec()) / 220.0)
+	var alpha := 0.55 + 0.35 * sin(float(Time.get_ticks_msec()) / 180.0)
+	var font := Session.ui_font()
 	for cell in _highlight:
-		var rect := Rect2(_origin + Vector2(cell) * cell_size, Vector2.ONE * cell_size).grow(-cell_size * 0.16)
-		draw_colored_polygon(WoodDraw.rounded(rect, cell_size * 0.16), Color(1, 1, 1, alpha))
+		var center := _center_of(cell)
+		draw_arc(center, cell_size * 0.38, 0, TAU, 24, Color("e2b341"), maxf(2.0, cell_size * 0.06), true)
+		draw_circle(center, cell_size * 0.12, Color(1, 0.86, 0.35, 0.35 + 0.15 * alpha))
+		var key := "%d,%d" % [cell.x, cell.y]
+		if _tags.has(key):
+			var label := str(_tags[key])
+			var font_size := maxi(14, int(cell_size * 0.28))
+			var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+			var at := center + Vector2(-text_size.x * 0.5, -cell_size * 0.55)
+			draw_string(font, at, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("fff6df"))
 
 
 func _layout_geometry() -> void:

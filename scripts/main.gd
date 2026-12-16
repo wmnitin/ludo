@@ -4,7 +4,10 @@ var screen: Control
 
 
 func _ready() -> void:
-	if "--shots" in OS.get_cmdline_user_args():
+	get_tree().set_auto_accept_quit(false)
+	if "--review" in OS.get_cmdline_user_args():
+		_review()
+	elif "--shots" in OS.get_cmdline_user_args():
 		_shots()
 	else:
 		show_menu()
@@ -41,6 +44,7 @@ func show_win(state: MatchState) -> void:
 	var win := WinScreen.new()
 	win.home.connect(show_menu)
 	win.replay.connect(_replay)
+	win.change_players.connect(func() -> void: show_setup("pass" if _humans_in_last() >= 2 else "vs"))
 	_swap(win)
 	win.show_result(state)
 
@@ -80,8 +84,31 @@ func _replay() -> void:
 	show_game(MatchState.create(Session.rules_from_settings(), Session.last_specs, seed))
 
 
+func _humans_in_last() -> int:
+	var n := 0
+	for spec in Session.last_specs:
+		if str(spec.get("controller", "")) == "human_local":
+			n += 1
+	return n
+
+
 func _on_match_over(state: MatchState) -> void:
 	show_win(state)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_go_back()
+
+
+func _go_back() -> void:
+	if screen is GameScreen:
+		(screen as GameScreen)._open_pause()
+		return
+	if screen is SetupScreen or screen is WinScreen or screen is SettingsScreen:
+		show_menu()
+		return
+	get_tree().quit()
 
 
 func _swap(next: Control) -> void:
@@ -91,6 +118,70 @@ func _swap(next: Control) -> void:
 		screen.queue_free()
 	screen = next
 	add_child(next)
+
+
+func _review() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	DisplayServer.window_set_size(Vector2i(1080, 1920))
+	var out := "/opt/cursor/artifacts"
+	DirAccess.make_dir_recursive_absolute(out)
+	for _i in 2:
+		await get_tree().process_frame
+	show_menu()
+	await _settle()
+	_snap_abs(out + "/review-home.png")
+	show_setup("vs")
+	await _settle()
+	_snap_abs(out + "/review-setup.png")
+	var game := _review_move_state()
+	show_game(game)
+	await _settle()
+	_snap_abs(out + "/review-move.png")
+	var board_game := screen as GameScreen
+	board_game._reaction.play("slap", Color("cc2b23"))
+	await get_tree().create_timer(0.35).timeout
+	_snap_abs(out + "/review-cut.png")
+	board_game._reaction.skip()
+	board_game._reaction.play("happy", Color("2b913d"))
+	await get_tree().create_timer(0.35).timeout
+	_snap_abs(out + "/review-dance.png")
+	board_game._reaction.skip()
+	board_game._open_pause()
+	await _settle()
+	_snap_abs(out + "/review-pause.png")
+	board_game._close_pause()
+	show_win(_demo_win())
+	await _settle()
+	_snap_abs(out + "/review-win.png")
+	# Dice tumble, red then green, frames saved by DiceView.
+	DirAccess.make_dir_recursive_absolute("/tmp/dieframes")
+	for old in DirAccess.open("/tmp/dieframes").get_files():
+		DirAccess.open("/tmp/dieframes").remove(old)
+	show_game(_demo_state())
+	await _settle()
+	var live := screen as GameScreen
+	live.dice.set_turn_color(Color("cc2b23"))
+	await live.dice.animate_to(6)
+	live.dice.set_turn_color(Color("2b913d"))
+	await live.dice.animate_to(5)
+	get_tree().quit()
+
+
+func _review_move_state() -> MatchState:
+	var state := _demo_state()
+	state.phase = MatchState.PHASE_MOVE
+	state.roll = 3
+	_set_progress(state, 0, [6, 20, -1, -1])
+	_set_progress(state, 1, [4, -1, -1, -1])
+	_set_progress(state, 2, [8, -1, -1, -1])
+	_set_progress(state, 3, [2, 30, -1, -1])
+	return state
+
+
+func _snap_abs(path: String) -> void:
+	var image := get_viewport().get_texture().get_image()
+	image.save_png(path)
+	print("saved ", path, " ", image.get_width(), "x", image.get_height())
 
 
 func _shots() -> void:
