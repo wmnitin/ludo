@@ -44,6 +44,14 @@ Compared the 1.0.2 screenshots with the approved board and setup mockups.
 
 A second look at home, setup, settings, mid-match, and win: grain is straight, names and START are heavy, yards are coloured, and the Computer pill shows the whole word. 604 checks, `ALL CHECKS PASSED`.
 
+## Pass 8 — painted board (1.0.7)
+
+The match board, pawns, shadow, die, and die tray are the regenerated 3D art. The frame is the dark walnut in `board-empty.png`. A pawn's base sits on the cell centre, 0.06 of a cell above it on the track and the home lane, and 0.18 of a cell below it in a yard socket. The body is 0.56 of a cell. The shadow is centred on that same point and scaled with the pawn, and the lower part of a star still shows. Two or three pawns on one square shrink to 0.80 and spread sideways. Four or more draw as two pawns plus a count badge. Pawns are drawn from the top of the screen downward.
+
+The painted yard holes are not on the engine's fractional yard anchors, so yard pawns use the socket pixels in `layout.json`. The painted stars are one square ahead of the engine's start and safe indices: leaving base lands on the cream square beside the coloured star, and the star is the next square. Rules were left as they are.
+
+Phone-size shot `docs/previews/04-game.png` shows a pair on the red start star, a pawn on a cream safe star, and pawns in the yards. Compared with the approved closeup, the star stays visible under the bases, the pair is side by side, and the yard pawns sit in the holes.
+
 ## Pass 7 — tighter board (1.0.6)
 
 The match board is a square frame around the 15×15 cross. The track is one cream field with dark grooves. Pawns are chunky coloured pieces. Yard sockets are light wood. Safe stars are large. The die tray is plain walnut with a cream die and red pips.
@@ -58,4 +66,4 @@ The Computer pill on the bottom player cards stays inside the card with padding.
 
 ## Still true
 
-The layout follows the approved mockups. The wood, cloth, and pawns are the supplied photographs, not a trace of the mockup images. This machine has no speaker and no phone, so the APK was checked with `aapt` (package, SDK, ABI, size), not installed.
+The menu, setup, settings, and win screens still use the walnut and linen photographs. The match board, pawns, shadow, die, and tray are the regenerated 3D art. This machine has no speaker and no phone, so the APK was checked with `aapt` (package, SDK, ABI, size), not installed.

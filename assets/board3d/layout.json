@@ -1,0 +1,937 @@
+{
+ "image_size": [
+  2048,
+  2048
+ ],
+ "cell_px": 116,
+ "grid_origin_px": [
+  154,
+  154
+ ],
+ "grid_cells": 15,
+ "coordinates": "pixel coordinates in board-empty.png, origin top-left, x right, y down",
+ "track": [
+  {
+   "index": 0,
+   "row": 6,
+   "col": 1,
+   "center": [
+    328.0,
+    908.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 1,
+   "row": 6,
+   "col": 2,
+   "center": [
+    444.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 2,
+   "row": 6,
+   "col": 3,
+   "center": [
+    560.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 3,
+   "row": 6,
+   "col": 4,
+   "center": [
+    676.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 4,
+   "row": 6,
+   "col": 5,
+   "center": [
+    792.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 5,
+   "row": 5,
+   "col": 6,
+   "center": [
+    908.0,
+    792.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 6,
+   "row": 4,
+   "col": 6,
+   "center": [
+    908.0,
+    676.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 7,
+   "row": 3,
+   "col": 6,
+   "center": [
+    908.0,
+    560.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 8,
+   "row": 2,
+   "col": 6,
+   "center": [
+    908.0,
+    444.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 9,
+   "row": 1,
+   "col": 6,
+   "center": [
+    908.0,
+    328.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 10,
+   "row": 0,
+   "col": 6,
+   "center": [
+    908.0,
+    212.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 11,
+   "row": 0,
+   "col": 7,
+   "center": [
+    1024.0,
+    212.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 12,
+   "row": 0,
+   "col": 8,
+   "center": [
+    1140.0,
+    212.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 13,
+   "row": 1,
+   "col": 8,
+   "center": [
+    1140.0,
+    328.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 14,
+   "row": 2,
+   "col": 8,
+   "center": [
+    1140.0,
+    444.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 15,
+   "row": 3,
+   "col": 8,
+   "center": [
+    1140.0,
+    560.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 16,
+   "row": 4,
+   "col": 8,
+   "center": [
+    1140.0,
+    676.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 17,
+   "row": 5,
+   "col": 8,
+   "center": [
+    1140.0,
+    792.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 18,
+   "row": 6,
+   "col": 9,
+   "center": [
+    1256.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 19,
+   "row": 6,
+   "col": 10,
+   "center": [
+    1372.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 20,
+   "row": 6,
+   "col": 11,
+   "center": [
+    1488.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 21,
+   "row": 6,
+   "col": 12,
+   "center": [
+    1604.0,
+    908.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 22,
+   "row": 6,
+   "col": 13,
+   "center": [
+    1720.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 23,
+   "row": 6,
+   "col": 14,
+   "center": [
+    1836.0,
+    908.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 24,
+   "row": 7,
+   "col": 14,
+   "center": [
+    1836.0,
+    1024.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 25,
+   "row": 8,
+   "col": 14,
+   "center": [
+    1836.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 26,
+   "row": 8,
+   "col": 13,
+   "center": [
+    1720.0,
+    1140.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 27,
+   "row": 8,
+   "col": 12,
+   "center": [
+    1604.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 28,
+   "row": 8,
+   "col": 11,
+   "center": [
+    1488.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 29,
+   "row": 8,
+   "col": 10,
+   "center": [
+    1372.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 30,
+   "row": 8,
+   "col": 9,
+   "center": [
+    1256.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 31,
+   "row": 9,
+   "col": 8,
+   "center": [
+    1140.0,
+    1256.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 32,
+   "row": 10,
+   "col": 8,
+   "center": [
+    1140.0,
+    1372.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 33,
+   "row": 11,
+   "col": 8,
+   "center": [
+    1140.0,
+    1488.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 34,
+   "row": 12,
+   "col": 8,
+   "center": [
+    1140.0,
+    1604.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 35,
+   "row": 13,
+   "col": 8,
+   "center": [
+    1140.0,
+    1720.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 36,
+   "row": 14,
+   "col": 8,
+   "center": [
+    1140.0,
+    1836.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 37,
+   "row": 14,
+   "col": 7,
+   "center": [
+    1024.0,
+    1836.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 38,
+   "row": 14,
+   "col": 6,
+   "center": [
+    908.0,
+    1836.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 39,
+   "row": 13,
+   "col": 6,
+   "center": [
+    908.0,
+    1720.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 40,
+   "row": 12,
+   "col": 6,
+   "center": [
+    908.0,
+    1604.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 41,
+   "row": 11,
+   "col": 6,
+   "center": [
+    908.0,
+    1488.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 42,
+   "row": 10,
+   "col": 6,
+   "center": [
+    908.0,
+    1372.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 43,
+   "row": 9,
+   "col": 6,
+   "center": [
+    908.0,
+    1256.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 44,
+   "row": 8,
+   "col": 5,
+   "center": [
+    792.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 45,
+   "row": 8,
+   "col": 4,
+   "center": [
+    676.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 46,
+   "row": 8,
+   "col": 3,
+   "center": [
+    560.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 47,
+   "row": 8,
+   "col": 2,
+   "center": [
+    444.0,
+    1140.0
+   ],
+   "safe": true
+  },
+  {
+   "index": 48,
+   "row": 8,
+   "col": 1,
+   "center": [
+    328.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 49,
+   "row": 8,
+   "col": 0,
+   "center": [
+    212.0,
+    1140.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 50,
+   "row": 7,
+   "col": 0,
+   "center": [
+    212.0,
+    1024.0
+   ],
+   "safe": false
+  },
+  {
+   "index": 51,
+   "row": 6,
+   "col": 0,
+   "center": [
+    212.0,
+    908.0
+   ],
+   "safe": false
+  }
+ ],
+ "track_note": "52 cells in clockwise move order starting at red start square; red start=0, green=13, yellow=26, blue=39",
+ "safe_indices": [
+  0,
+  8,
+  13,
+  21,
+  26,
+  34,
+  39,
+  47
+ ],
+ "start_index": {
+  "red": 0,
+  "green": 13,
+  "yellow": 26,
+  "blue": 39
+ },
+ "color_order": [
+  "red",
+  "green",
+  "yellow",
+  "blue"
+ ],
+ "home_lane": {
+  "red": [
+   {
+    "step": 1,
+    "row": 7,
+    "col": 1,
+    "center": [
+     328.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 2,
+    "row": 7,
+    "col": 2,
+    "center": [
+     444.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 3,
+    "row": 7,
+    "col": 3,
+    "center": [
+     560.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 4,
+    "row": 7,
+    "col": 4,
+    "center": [
+     676.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 5,
+    "row": 7,
+    "col": 5,
+    "center": [
+     792.0,
+     1024.0
+    ]
+   }
+  ],
+  "green": [
+   {
+    "step": 1,
+    "row": 1,
+    "col": 7,
+    "center": [
+     1024.0,
+     328.0
+    ]
+   },
+   {
+    "step": 2,
+    "row": 2,
+    "col": 7,
+    "center": [
+     1024.0,
+     444.0
+    ]
+   },
+   {
+    "step": 3,
+    "row": 3,
+    "col": 7,
+    "center": [
+     1024.0,
+     560.0
+    ]
+   },
+   {
+    "step": 4,
+    "row": 4,
+    "col": 7,
+    "center": [
+     1024.0,
+     676.0
+    ]
+   },
+   {
+    "step": 5,
+    "row": 5,
+    "col": 7,
+    "center": [
+     1024.0,
+     792.0
+    ]
+   }
+  ],
+  "yellow": [
+   {
+    "step": 1,
+    "row": 7,
+    "col": 13,
+    "center": [
+     1720.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 2,
+    "row": 7,
+    "col": 12,
+    "center": [
+     1604.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 3,
+    "row": 7,
+    "col": 11,
+    "center": [
+     1488.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 4,
+    "row": 7,
+    "col": 10,
+    "center": [
+     1372.0,
+     1024.0
+    ]
+   },
+   {
+    "step": 5,
+    "row": 7,
+    "col": 9,
+    "center": [
+     1256.0,
+     1024.0
+    ]
+   }
+  ],
+  "blue": [
+   {
+    "step": 1,
+    "row": 13,
+    "col": 7,
+    "center": [
+     1024.0,
+     1720.0
+    ]
+   },
+   {
+    "step": 2,
+    "row": 12,
+    "col": 7,
+    "center": [
+     1024.0,
+     1604.0
+    ]
+   },
+   {
+    "step": 3,
+    "row": 11,
+    "col": 7,
+    "center": [
+     1024.0,
+     1488.0
+    ]
+   },
+   {
+    "step": 4,
+    "row": 10,
+    "col": 7,
+    "center": [
+     1024.0,
+     1372.0
+    ]
+   },
+   {
+    "step": 5,
+    "row": 9,
+    "col": 7,
+    "center": [
+     1024.0,
+     1256.0
+    ]
+   }
+  ]
+ },
+ "home_lane_note": "a colour travels track indices start..start+50 (mod 52), i.e. leaves the ring after index (start-2)%52 (lane_entry_after_track_index; that cell is the tip of its own arm), then lane step 1..5, then centre home. It never visits index (start-1)%52. Total 56 steps from start square to home.",
+ "yard_sockets": {
+  "red": [
+   [
+    368.6,
+    368.6
+   ],
+   [
+    635.4,
+    368.6
+   ],
+   [
+    368.6,
+    635.4
+   ],
+   [
+    635.4,
+    635.4
+   ]
+  ],
+  "green": [
+   [
+    1412.6,
+    368.6
+   ],
+   [
+    1679.4,
+    368.6
+   ],
+   [
+    1412.6,
+    635.4
+   ],
+   [
+    1679.4,
+    635.4
+   ]
+  ],
+  "yellow": [
+   [
+    1412.6,
+    1412.6
+   ],
+   [
+    1679.4,
+    1412.6
+   ],
+   [
+    1412.6,
+    1679.4
+   ],
+   [
+    1679.4,
+    1679.4
+   ]
+  ],
+  "blue": [
+   [
+    368.6,
+    1412.6
+   ],
+   [
+    635.4,
+    1412.6
+   ],
+   [
+    368.6,
+    1679.4
+   ],
+   [
+    635.4,
+    1679.4
+   ]
+  ]
+ },
+ "center_home": [
+  1024.0,
+  1024.0
+ ],
+ "home_points": {
+  "red": [
+   937.0,
+   1024.0
+  ],
+  "green": [
+   1024.0,
+   937.0
+  ],
+  "yellow": [
+   1111.0,
+   1024.0
+  ],
+  "blue": [
+   1024.0,
+   1111.0
+  ]
+ },
+ "colors_rgb": {
+  "red": [
+   204,
+   43,
+   35
+  ],
+  "green": [
+   43,
+   145,
+   61
+  ],
+  "yellow": [
+   242,
+   183,
+   25
+  ],
+  "blue": [
+   40,
+   96,
+   198
+  ]
+ },
+ "lane_entry_after_track_index": {
+  "red": 50,
+  "green": 11,
+  "yellow": 24,
+  "blue": 37
+ },
+ "pawn": {
+  "version": 2,
+  "files": {
+   "red": "pawn-red.png",
+   "green": "pawn-green.png",
+   "yellow": "pawn-yellow.png",
+   "blue": "pawn-blue.png"
+  },
+  "shadow": "pawn-shadow.png",
+  "image_size": [
+   401,
+   788
+  ],
+  "anchor_px": [
+   200.5,
+   738
+  ],
+  "anchor_note": "anchor_px is the base-centre contact point of the pawn image. Place it at (cell centre x, cell centre y + track_anchor_dy_cells*cell_px). Negative dy = above centre, so the lower star legs, the side star tips and the tile colour stay visible below/around the base. Draw in ascending screen-y order (then x) so lower pawns overlap the heads of pawns above.",
+  "recommended_width_cells": 0.56,
+  "recommended_scale": 0.17416,
+  "track_anchor_dy_cells": -0.06,
+  "yard_anchor_dy_cells": 0.18,
+  "home_lane_anchor_dy_cells": -0.06,
+  "body_width_px_in_image": 373,
+  "stack": {
+   "scale": 0.8,
+   "dx_cells_for_2": [
+    -0.21,
+    0.21
+   ],
+   "dx_cells_for_3": [
+    -0.315,
+    0,
+    0.315
+   ],
+   "note": "2+ pawns on one cell: scale each by stack.scale and spread horizontally by dx (cell units) around the cell centre, same dy; for 4+ show 2 pawns plus a count badge"
+  },
+  "shadow_size": [
+   428,
+   186
+  ],
+  "shadow_anchor_note": "centre of shadow image goes at the same point as the pawn anchor; scale it by the same factor as the pawn; it is ~40% opaque so the star shows through"
+ },
+ "die": {
+  "files": [
+   "die-1.png",
+   "die-2.png",
+   "die-3.png",
+   "die-4.png",
+   "die-5.png",
+   "die-6.png"
+  ],
+  "sheet": "die-sheet.png",
+  "tray": "die-tray.png",
+  "face_size": [
+   512,
+   512
+  ],
+  "tray_size": [
+   640,
+   640
+  ],
+  "die_body_px": 400
+ }
+}

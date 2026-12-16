@@ -161,12 +161,15 @@ func _demo_state() -> MatchState:
 		})
 	var state := MatchState.create(rules, specs, 5)
 	state.current = 0
-	state.phase = MatchState.PHASE_MOVE
-	state.roll = 4
-	_set_progress(state, 0, [6, 6, -1, -1])
-	_set_progress(state, 1, [8, -1, -1, -1])
-	_set_progress(state, 2, [4, -1, -1, 12])
-	_set_progress(state, 3, [20, -1, -1, -1])
+	state.phase = MatchState.PHASE_ROLL
+	state.roll = 5
+	# Painted stars sit on the art safe cells, one step ahead of the engine's
+	# safe indices. These progress values stand on those stars, plus a pair
+	# and a full yard, so the shot can be compared with the approved preview.
+	_set_progress(state, 0, [1, 1, 9, -1])
+	_set_progress(state, 1, [1, -1, -1, -1])
+	_set_progress(state, 2, [1, -1, -1, -1])
+	_set_progress(state, 3, [-1, -1, -1, -1])
 	return state
 
 

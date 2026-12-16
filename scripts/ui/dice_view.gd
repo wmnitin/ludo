@@ -7,21 +7,15 @@ var face := 1
 var armed := false
 var turn_color := Color(0.77, 0.44, 0.24)
 var _spinning := false
-
-const _PIPS: Array = [
-	[],
-	[Vector2(0.5, 0.5)],
-	[Vector2(0.28, 0.28), Vector2(0.72, 0.72)],
-	[Vector2(0.28, 0.28), Vector2(0.5, 0.5), Vector2(0.72, 0.72)],
-	[Vector2(0.28, 0.28), Vector2(0.72, 0.28), Vector2(0.28, 0.72), Vector2(0.72, 0.72)],
-	[Vector2(0.28, 0.28), Vector2(0.72, 0.28), Vector2(0.5, 0.5), Vector2(0.28, 0.72), Vector2(0.72, 0.72)],
-	[Vector2(0.28, 0.24), Vector2(0.72, 0.24), Vector2(0.28, 0.5), Vector2(0.72, 0.5), Vector2(0.28, 0.76), Vector2(0.72, 0.76)],
-]
+var _faces: Array[Texture2D] = []
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	pivot_offset = size * 0.5
+	for value in 6:
+		_faces.append(load("res://assets/board3d/die-%d.png" % (value + 1)))
 
 
 func _notification(what: int) -> void:
@@ -68,21 +62,6 @@ func animate_to(value: int) -> void:
 
 
 func _draw() -> void:
-	var theme := Session.theme
-	if theme == null:
-		return
-	var rect := Rect2(Vector2(size.x * 0.08, size.y * 0.08), size * 0.84)
-	draw_colored_polygon(WoodDraw.rounded(rect.grow(size.x * 0.05), size.x * 0.18), Color(0.15, 0.08, 0.04, 0.28))
-	draw_colored_polygon(WoodDraw.rounded(rect, size.x * 0.16), Color("f6e7cc"))
-	var shade := Rect2(rect.position + Vector2(rect.size.x * 0.55, rect.size.y * 0.18), Vector2(rect.size.x * 0.4, rect.size.y * 0.7))
-	draw_colored_polygon(WoodDraw.rounded(shade, size.x * 0.1), Color(0.72, 0.58, 0.4, 0.28))
-	var sheen := Rect2(rect.position + Vector2(size.x * 0.1, size.y * 0.08), Vector2(rect.size.x * 0.42, rect.size.y * 0.22))
-	draw_colored_polygon(WoodDraw.rounded(sheen, size.x * 0.08), Color(1, 1, 1, 0.4))
-	var pip_r := rect.size.x * 0.075
-	var spots: Array = _PIPS[clampi(face, 1, 6)]
-	for spot in spots:
-		var at: Vector2 = rect.position + Vector2(float(spot.x) * rect.size.x, float(spot.y) * rect.size.y)
-		var red := Color("d23b32")
-		draw_circle(at + Vector2(1.0, 1.2), pip_r, Color(0.4, 0.08, 0.06, 0.35))
-		draw_circle(at, pip_r, red)
-		draw_circle(at + Vector2(-pip_r * 0.28, -pip_r * 0.28), pip_r * 0.22, Color(1, 0.75, 0.7, 0.45))
+	var index := clampi(face, 1, 6) - 1
+	if index < _faces.size() and _faces[index] != null:
+		draw_texture_rect(_faces[index], Rect2(Vector2.ZERO, size), false)

@@ -21,6 +21,7 @@ var _legal: Array = []
 var _choice := -1
 var _controller: PlayerController
 var _paused := false
+var _tray_tex: Texture2D
 
 
 func _ready() -> void:
@@ -91,6 +92,8 @@ func _build() -> void:
 	var tray := Control.new()
 	tray.name = "Tray"
 	tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tray.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_tray_tex = load("res://assets/board3d/die-tray.png")
 	tray.draw.connect(_draw_tray)
 	add_child(tray)
 	move_child(tray, dice.get_index())
@@ -206,7 +209,7 @@ func _layout() -> void:
 	var tray: Control = get_node("Tray")
 	tray.size = Vector2(plate, plate)
 	tray.position = Vector2(board_x + (board_s - plate) * 0.5, y)
-	var dice_size := plate * 0.58
+	var dice_size := plate * 0.80
 	dice.size = Vector2(dice_size, dice_size)
 	dice.position = tray.position + (tray.size - dice.size) * 0.5
 	tray.queue_redraw()
@@ -250,11 +253,9 @@ func _draw_bar() -> void:
 
 func _draw_tray() -> void:
 	var tray: Control = get_node("Tray")
-	if Session.theme == null:
+	if _tray_tex == null:
 		return
-	var shadow := Rect2(6, 10, tray.size.x - 8, tray.size.y - 4)
-	tray.draw_colored_polygon(WoodDraw.rounded(shadow, 20), Color(0.2, 0.1, 0.05, 0.28))
-	WoodDraw.panel(tray, Rect2(Vector2.ZERO, tray.size), 18, Session.theme, false, Color.WHITE, true)
+	tray.draw_texture_rect(_tray_tex, Rect2(Vector2.ZERO, tray.size), false)
 
 
 func _kick() -> void:
@@ -426,7 +427,13 @@ func _animate(move: Dictionary, gen: int) -> void:
 	var pawn := board.pawn(seat_i, token_i)
 	pawn.visible = true
 	pawn.z_index = 30
+	pawn.stack_count = 0
+	var from_anchor := pawn.anchor_point()
+	pawn.apply_scale(board.solo_scale())
+	pawn.place_at(from_anchor)
 	var pts := board.route_pixels(seat.color, from_p, int(move.to), token_i)
+	if not pts.is_empty():
+		pts[0] = from_anchor
 	for i in range(1, pts.size()):
 		await _glide(pawn, pts[i - 1], pts[i], Session.step_time(), board.cell_size * 0.28)
 		if gen != _gen or not is_instance_valid(self):
@@ -435,10 +442,14 @@ func _animate(move: Dictionary, gen: int) -> void:
 			Session.audio.play("step")
 	for hit in result.captures:
 		var victim := board.pawn(int(hit.seat), int(hit.token))
+		victim.visible = true
+		var from_victim := victim.anchor_point()
+		victim.apply_scale(board.solo_scale())
+		victim.place_at(from_victim)
 		var back := board.pixel_for(state.players[int(hit.seat)].color, -1, int(hit.token))
 		if Session.audio != null:
 			Session.audio.play("capture")
-		await _glide(victim, _center_of(victim), back, 0.34, board.cell_size * 0.85)
+		await _glide(victim, from_victim, back, 0.34, board.cell_size * 0.85)
 		if _bot_emoji(state.players[int(hit.seat)]) and randf() < 0.7:
 			_emoji(int(hit.seat), "😮")
 	if result.captures.size() > 0 and _bot_emoji(seat) and randf() < 0.55:
@@ -473,7 +484,9 @@ func _along(t: float, pawn: Control, a: Vector2, b: Vector2, lift: float) -> voi
 
 
 func _center_of(pawn: Control) -> Vector2:
-	return pawn.position + Vector2(pawn.size.x * 0.5, pawn.size.y * 0.94)
+	if pawn is PawnToken:
+		return (pawn as PawnToken).anchor_point()
+	return pawn.position + pawn.size * 0.5
 
 
 func _refresh() -> void:
