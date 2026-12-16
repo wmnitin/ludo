@@ -28,31 +28,44 @@ func _draw() -> void:
 	var theme := Session.theme
 	if theme == null:
 		return
-	var shadow := Rect2(size.x * 0.08, size.y * 0.78, size.x * 0.84, size.y * 0.16)
-	draw_colored_polygon(WoodDraw.rounded(shadow, shadow.size.y * 0.5), Color(0.12, 0.06, 0.03, 0.35))
-	var tex: Texture2D = null
-	if theme.pawn_textures.size() > seat_i:
-		tex = theme.pawn_textures[seat_i]
-	if tex != null:
-		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
-		var gleam := Rect2(size.x * 0.28, size.y * 0.08, size.x * 0.22, size.y * 0.12)
-		draw_colored_polygon(WoodDraw.rounded(gleam, gleam.size.y), Color(1, 1, 1, 0.28))
-	else:
-		draw_circle(Vector2(size.x * 0.5, size.y * 0.32), size.x * 0.28, tint)
-		WoodDraw.fill(self, Rect2(size.x * 0.32, size.y * 0.48, size.x * 0.36, size.y * 0.34), 8.0, tint)
+	var col := theme.color_of(seat_i)
 	if selected:
-		var pulse := 0.45 + 0.35 * sin(float(Time.get_ticks_msec()) / 180.0)
-		draw_arc(size * 0.5, minf(size.x, size.y) * 0.46, 0.0, TAU, 24, Color(theme.cream, pulse), 2.5, true)
+		var pulse := 0.2 + 0.12 * sin(float(Time.get_ticks_msec()) / 200.0)
+		draw_circle(Vector2(size.x * 0.5, size.y * 0.55), size.x * 0.58, Color(col, pulse))
+	var shadow := Rect2(size.x * 0.02, size.y * 0.84, size.x * 0.96, size.y * 0.14)
+	draw_colored_polygon(WoodDraw.rounded(shadow, shadow.size.y * 0.5), Color(0.1, 0.05, 0.02, 0.38))
+	var base := Rect2(size.x * 0.06, size.y * 0.7, size.x * 0.88, size.y * 0.16)
+	draw_colored_polygon(WoodDraw.rounded(base, base.size.y * 0.45), col.darkened(0.38))
+	draw_colored_polygon(WoodDraw.rounded(base.grow(-1.5), base.size.y * 0.4), col.darkened(0.12))
+	var body := PackedVector2Array([
+		Vector2(size.x * 0.32, size.y * 0.4),
+		Vector2(size.x * 0.68, size.y * 0.4),
+		Vector2(size.x * 0.86, size.y * 0.76),
+		Vector2(size.x * 0.14, size.y * 0.76),
+	])
+	draw_colored_polygon(body, col.darkened(0.22))
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(size.x * 0.38, size.y * 0.4),
+		Vector2(size.x * 0.58, size.y * 0.4),
+		Vector2(size.x * 0.7, size.y * 0.76),
+		Vector2(size.x * 0.28, size.y * 0.76),
+	]), Color(col.lightened(0.18), 0.55))
+	var head := Vector2(size.x * 0.5, size.y * 0.28)
+	var head_r := size.x * 0.3
+	draw_circle(head + Vector2(1.2, 1.6), head_r, col.darkened(0.35))
+	draw_circle(head, head_r, col)
+	draw_circle(head + Vector2(-head_r * 0.28, -head_r * 0.32), head_r * 0.38, Color(1, 1, 1, 0.72))
 	if stack_count > 1:
-		var badge := Vector2(size.x * 0.78, size.y * 0.18)
-		var rad := minf(size.x, size.y) * 0.34
-		draw_circle(badge + Vector2(1, 1), rad, Color(0, 0, 0, 0.35))
-		draw_circle(badge, rad, Color(0.18, 0.1, 0.06, 0.92))
+		var rad := size.x * 0.26
+		var badge := Vector2(size.x * 0.86, size.y * 0.08)
+		draw_circle(badge + Vector2(1, 1), rad, Color(0, 0, 0, 0.4))
+		draw_circle(badge, rad, Color(0.1, 0.06, 0.03))
 		var font := Session.ui_font()
 		var label := str(stack_count)
-		var font_size := int(rad * 1.7)
+		var font_size := maxi(14, int(rad * 2.05))
 		var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		draw_string(font, badge - Vector2(text_size.x * 0.5, -font.get_ascent(font_size) * 0.35), label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.cream)
+		var baseline := badge + Vector2(-text_size.x * 0.5, font.get_ascent(font_size) * 0.35)
+		draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 
 func _gui_input(event: InputEvent) -> void:

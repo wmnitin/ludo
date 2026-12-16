@@ -55,7 +55,7 @@ static func rounded(rect: Rect2, radius: float, steps := 5) -> PackedVector2Arra
 	return pts
 
 
-static func panel(ci: CanvasItem, rect: Rect2, radius: float, theme: LudoTheme, pressed := false, tint: Color = Color.WHITE) -> void:
+static func panel(ci: CanvasItem, rect: Rect2, radius: float, theme: LudoTheme, pressed := false, tint: Color = Color.WHITE, show_lip := true) -> void:
 	var body := rect
 	if pressed:
 		body.position.y += 3.0
@@ -70,11 +70,11 @@ static func panel(ci: CanvasItem, rect: Rect2, radius: float, theme: LudoTheme, 
 	if tint.a > 0.01 and (tint.r < 0.98 or tint.g < 0.98 or tint.b < 0.98):
 		var glaze := Color(tint.r, tint.g, tint.b, clampf(tint.a, 0.0, 0.72))
 		ci.draw_colored_polygon(rounded(body, radius), glaze)
-	# Gentle light on the top edge and a shadow along the bottom. These do not move the grain.
-	var lip := Rect2(body.position + Vector2(10, 5), Vector2(body.size.x - 20, maxf(8.0, body.size.y * 0.08)))
-	ci.draw_colored_polygon(rounded(lip, 6.0), Color(1, 1, 1, 0.16))
-	var foot := Rect2(body.position + Vector2(10, body.size.y - 10), Vector2(body.size.x - 20, 8))
-	ci.draw_colored_polygon(rounded(foot, 5.0), Color(0, 0, 0, 0.16))
+	if show_lip:
+		var lip := Rect2(body.position + Vector2(10, 5), Vector2(body.size.x - 20, maxf(6.0, minf(body.size.y * 0.16, 14.0))))
+		ci.draw_colored_polygon(rounded(lip, 6.0), Color(1, 1, 1, 0.16))
+		var foot := Rect2(body.position + Vector2(10, body.size.y - 10), Vector2(body.size.x - 20, 8))
+		ci.draw_colored_polygon(rounded(foot, 5.0), Color(0, 0, 0, 0.16))
 
 
 static func _wood(ci: CanvasItem, rect: Rect2, radius: float, tex: Texture2D) -> void:

@@ -161,38 +161,52 @@ func _layout() -> void:
 	if vp.y < 10.0 or board == null:
 		return
 	WoodDraw.fit_linen(self)
-	var metrics := LayoutMetrics.compute(vp, SafeArea.insets(self))
-	var header: Rect2 = metrics.header
+	var inset := SafeArea.insets(self)
+	var left := maxf(inset.x, 14.0)
+	var right := maxf(inset.z, 14.0)
+	var top := maxf(inset.y, 8.0)
+	var bottom_inset := maxf(inset.w, 10.0)
+	var width := vp.x - left - right
+	var gap := 8.0
+	var header_h := clampf(vp.y * 0.044, 62.0, 84.0)
+	var avail_h := vp.y - top - bottom_inset
+	var plate := (width - gap * 2.0) / 3.2
+	var board_s := width
+	var block := header_h + gap * 3.0 + plate * 2.0 + board_s
+	if block > avail_h:
+		board_s = maxf(280.0, avail_h - header_h - gap * 3.0 - plate * 2.0)
+		plate = minf(plate, (board_s - gap * 2.0) / 3.2)
+		block = header_h + gap * 3.0 + plate * 2.0 + board_s
+	var y := top + maxf(0.0, (avail_h - block) * 0.5)
 	var bar: Control = get_node("Bar")
-	bar.position = header.position
-	bar.size = header.size
+	bar.position = Vector2(left, y)
+	bar.size = Vector2(width, header_h)
 	bar.queue_redraw()
 	var pause: Control = get_node("Pause")
-	var pause_s := header.size.y - 18.0
-	pause.position = header.position + Vector2(12, 9)
+	var pause_s := header_h - 16.0
+	pause.position = Vector2(left + 10.0, y + 8.0)
 	pause.size = Vector2(pause_s, pause_s)
 	var title: Control = get_node("Title")
-	title.position = header.position
-	title.size = header.size
-	var board_rect: Rect2 = metrics.board
-	board.position = board_rect.position
-	board.size = board_rect.size
-	var top_cards: Rect2 = metrics.top_cards
-	var plate := minf((board_rect.size.x - 24.0) / 3.2, top_cards.size.y)
-	var top_y: float = top_cards.position.y + maxf(0.0, top_cards.size.y - plate)
-	cards[0].position = Vector2(board_rect.position.x, top_y)
+	title.position = bar.position
+	title.size = bar.size
+	y += header_h + gap
+	var board_x := left + (width - board_s) * 0.5
+	cards[0].position = Vector2(board_x, y)
 	cards[0].size = Vector2(plate, plate)
-	cards[1].position = Vector2(board_rect.end.x - plate, top_y)
+	cards[1].position = Vector2(board_x + board_s - plate, y)
 	cards[1].size = cards[0].size
-	var bottom: Rect2 = metrics.bottom
-	cards[3].position = Vector2(board_rect.position.x, bottom.position.y)
+	y += plate + gap
+	board.position = Vector2(board_x, y)
+	board.size = Vector2(board_s, board_s)
+	y += board_s + gap
+	cards[3].position = Vector2(board_x, y)
 	cards[3].size = Vector2(plate, plate)
-	cards[2].position = Vector2(board_rect.end.x - plate, bottom.position.y)
+	cards[2].position = Vector2(board_x + board_s - plate, y)
 	cards[2].size = cards[3].size
 	var tray: Control = get_node("Tray")
 	tray.size = Vector2(plate, plate)
-	tray.position = Vector2(board_rect.position.x + (board_rect.size.x - plate) * 0.5, bottom.position.y)
-	var dice_size := plate * 0.62
+	tray.position = Vector2(board_x + (board_s - plate) * 0.5, y)
+	var dice_size := plate * 0.58
 	dice.size = Vector2(dice_size, dice_size)
 	dice.position = tray.position + (tray.size - dice.size) * 0.5
 	tray.queue_redraw()
@@ -238,9 +252,9 @@ func _draw_tray() -> void:
 	var tray: Control = get_node("Tray")
 	if Session.theme == null:
 		return
-	if dice != null:
-		tray.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tray.size).grow(8), 28), Color(dice.turn_color, 0.35))
-	WoodDraw.panel(tray, Rect2(Vector2.ZERO, tray.size), 22, Session.theme, false)
+	var shadow := Rect2(6, 10, tray.size.x - 8, tray.size.y - 4)
+	tray.draw_colored_polygon(WoodDraw.rounded(shadow, 20), Color(0.2, 0.1, 0.05, 0.28))
+	WoodDraw.panel(tray, Rect2(Vector2.ZERO, tray.size), 18, Session.theme, false, Color.WHITE, true)
 
 
 func _kick() -> void:

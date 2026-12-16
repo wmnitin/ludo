@@ -71,13 +71,13 @@ func _draw() -> void:
 	var theme := Session.theme
 	if theme == null:
 		return
-	var rect := Rect2(Vector2(size.x * 0.06, size.y * 0.08), size * 0.86)
-	# Turn glow sits behind the cube.
-	draw_circle(size * 0.5, size.x * 0.48, Color(turn_color, 0.45 if armed else 0.22))
-	draw_colored_polygon(WoodDraw.rounded(rect.grow(size.x * 0.04), size.x * 0.16), theme.walnut_dark)
-	draw_colored_polygon(WoodDraw.rounded(rect, size.x * 0.14), Color("f3e2c4"))
-	var sheen := Rect2(rect.position + Vector2(size.x * 0.08, size.y * 0.06), Vector2(rect.size.x * 0.55, rect.size.y * 0.28))
-	draw_colored_polygon(WoodDraw.rounded(sheen, size.x * 0.08), Color(1, 1, 1, 0.35))
+	var rect := Rect2(Vector2(size.x * 0.08, size.y * 0.08), size * 0.84)
+	draw_colored_polygon(WoodDraw.rounded(rect.grow(size.x * 0.05), size.x * 0.18), Color(0.15, 0.08, 0.04, 0.28))
+	draw_colored_polygon(WoodDraw.rounded(rect, size.x * 0.16), Color("f6e7cc"))
+	var shade := Rect2(rect.position + Vector2(rect.size.x * 0.55, rect.size.y * 0.18), Vector2(rect.size.x * 0.4, rect.size.y * 0.7))
+	draw_colored_polygon(WoodDraw.rounded(shade, size.x * 0.1), Color(0.72, 0.58, 0.4, 0.28))
+	var sheen := Rect2(rect.position + Vector2(size.x * 0.1, size.y * 0.08), Vector2(rect.size.x * 0.42, rect.size.y * 0.22))
+	draw_colored_polygon(WoodDraw.rounded(sheen, size.x * 0.08), Color(1, 1, 1, 0.4))
 	var pip_r := rect.size.x * 0.075
 	var spots: Array = _PIPS[clampi(face, 1, 6)]
 	for spot in spots:

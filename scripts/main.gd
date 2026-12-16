@@ -163,10 +163,10 @@ func _demo_state() -> MatchState:
 	state.current = 0
 	state.phase = MatchState.PHASE_MOVE
 	state.roll = 4
-	_set_progress(state, 0, [6, 6, 48, 30])
-	_set_progress(state, 1, [8, 18, -1, -1])
-	_set_progress(state, 2, [4, 54, -1, 12])
-	_set_progress(state, 3, [8, -1, 20, -1])
+	_set_progress(state, 0, [6, 6, -1, -1])
+	_set_progress(state, 1, [8, -1, -1, -1])
+	_set_progress(state, 2, [4, -1, -1, 12])
+	_set_progress(state, 3, [20, -1, -1, -1])
 	return state
 
 
