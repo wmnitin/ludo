@@ -398,9 +398,197 @@ func _set_progress(state: MatchState, seat_i: int, values: Array) -> void:
 		state.players[seat_i].progress[i] = int(values[i])
 
 
+func _two_player() -> MatchState:
+	var rules := RulesConfig.new()
+	rules.leave_base = RulesConfig.SIX_ONLY
+	var specs: Array = []
+	for i in 4:
+		var on := i <= 1
+		specs.append({
+			"active": on,
+			"controller": "human_local" if on else "off",
+			"name": ["Red", "Green", "Yellow", "Blue"][i],
+			"difficulty": BotAI.MEDIUM,
+			"personality": i,
+			"avatar": i,
+		})
+	var state := MatchState.create(rules, specs, 11)
+	state.current = 0
+	state.phase = MatchState.PHASE_MOVE
+	state.roll = 6
+	_set_progress(state, 0, [5, -1, -1, -1])
+	_set_progress(state, 1, [-1, -1, -1, -1])
+	return state
+
+
 func _v126() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var out := "/opt/cursor/artifacts"
+	DirAccess.make_dir_recursive_absolute(out)
+	DisplayServer.window_set_size(Vector2i(1080, 2400))
+	for _i in 3:
+		await get_tree().process_frame
+	show_setup("vs")
+	var setup := screen as SetupScreen
+	setup.rows[0].mode = "human_local"
+	setup.rows[1].mode = "human_local"
+	setup.rows[2].mode = "off"
+	setup.rows[3].mode = "off"
+	setup.rows[0].player_name = "Red"
+	setup.rows[1].player_name = "Green"
+	setup.rows[2].player_name = "Yellow"
+	setup.rows[3].player_name = "Blue"
+	for row in setup.rows:
+		row.queue_redraw()
+	setup._sync_bars()
+	setup._refresh_hint()
+	await _settle()
+	_snap_abs(out + "/review-setup-2400.png")
+	var state := _two_player()
+	show_game(state)
+	var game := screen as GameScreen
+	await _wait_highlights(game)
+	_snap_abs(out + "/review-ring-2400.png")
+	game._bubble("devil", game._above_pawn(game.board.pawn(0, 0)))
+	game._bubble("cry", game._above_pawn(game.board.pawn(1, 0)))
+	await get_tree().create_timer(0.22).timeout
+	_snap_abs(out + "/review-emoji-capture-2400.png")
+	var star := _two_player()
+	star.phase = MatchState.PHASE_ROLL
+	star.roll = 0
+	_set_progress(star, 0, [8, -1, -1, -1])
+	show_game(star)
+	game = screen as GameScreen
+	await _settle()
+	game._bubble("star", game._above_pawn(game.board.pawn(0, 0)))
+	await get_tree().create_timer(0.22).timeout
+	_snap_abs(out + "/review-emoji-star-2400.png")
+	var left := _two_player()
+	left.phase = MatchState.PHASE_ROLL
+	left.roll = 0
+	_set_progress(left, 0, [0, -1, -1, -1])
+	show_game(left)
+	game = screen as GameScreen
+	await _settle()
+	game._bubble("rocket", game._above_pawn(game.board.pawn(0, 0)))
+	await get_tree().create_timer(0.22).timeout
+	_snap_abs(out + "/review-emoji-leave-2400.png")
+	var won := _two_player()
+	won.phase = MatchState.PHASE_OVER
+	won.roll = 0
+	won.ranks = [0, 1]
+	won.players[0].finished = true
+	won.players[0].rank = 1
+	won.players[1].rank = 2
+	_set_progress(won, 0, [BoardGeometry.FINISH, BoardGeometry.FINISH, BoardGeometry.FINISH, BoardGeometry.FINISH])
+	show_win(won)
+	await _settle()
+	_snap_abs(out + "/review-win-2400.png")
+	show_game(_demo_state())
+	await _settle()
+	_snap_abs(out + "/review-bases-2400.png")
+	await _emoji_clip(out)
 	get_tree().quit()
 
 
+func _emoji_clip(out: String) -> void:
+	var dir := "/tmp/emoji-clip"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var old := DirAccess.open(dir)
+	if old != null:
+		for name in old.get_files():
+			old.remove(name)
+	var state := _two_player()
+	state.phase = MatchState.PHASE_ROLL
+	state.roll = 0
+	show_game(state)
+	await _settle()
+	var game := screen as GameScreen
+	var frame := 0
+	game.dice.set_turn_color(game._die_color(0))
+	game._banner("Red's turn — tap the dice", game._die_color(0))
+	game.dice.animate_to(6, 670)
+	while game.dice._spinning and frame < 90:
+		await get_tree().process_frame
+		if frame % 2 == 0:
+			_save_clip_frame(dir, frame / 2)
+		frame += 1
+	game._bubble("dice", game._above(game.board.base_center(0), game.board.cell_size * 1.6))
+	for _i in 10:
+		await get_tree().process_frame
+		_save_clip_frame(dir, frame / 2)
+		frame += 2
+	game.dice.set_turn_color(game._die_color(1))
+	game._banner("Green's turn — tap the dice", game._die_color(1))
+	game.board.glow_color = 1
+	game.dice.animate_to(3, 759)
+	while game.dice._spinning and frame < 220:
+		await get_tree().process_frame
+		if frame % 2 == 0:
+			_save_clip_frame(dir, frame / 2)
+		frame += 1
+	game._bubble("rocket", game._above_pawn(game.board.pawn(1, 0)))
+	game._bubble("star", game._above_pawn(game.board.pawn(0, 0)))
+	for _i in 8:
+		await get_tree().process_frame
+		_save_clip_frame(dir, frame / 2)
+		frame += 2
+	game._bubble("devil", game._above_pawn(game.board.pawn(0, 0)))
+	game._bubble("cry", game._above_pawn(game.board.pawn(1, 1)))
+	for _i in 14:
+		await get_tree().process_frame
+		_save_clip_frame(dir, frame / 2)
+		frame += 2
+	print("clip-frames", frame / 2)
+
+
+func _save_clip_frame(dir: String, index: int) -> void:
+	var image := get_viewport().get_texture().get_image()
+	image.save_png("%s/%04d.png" % [dir, index])
+
+
+func _load_preview_font(path: String, weight: int) -> Font:
+	var file := FontFile.new()
+	if file.load_dynamic_font(path) != OK:
+		push_error("font " + path)
+		return Session.ui_font()
+	if weight <= 0:
+		return file
+	var varied := FontVariation.new()
+	varied.base_font = file
+	varied.variation_opentype = {0x77676874: weight}
+	return varied
+
+
 func _font_preview() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var out := "/opt/cursor/artifacts"
+	DirAccess.make_dir_recursive_absolute(out)
+	DisplayServer.window_set_size(Vector2i(1080, 2400))
+	for _i in 3:
+		await get_tree().process_frame
+	var fonts: Array = [
+		["fredoka", load("res://assets/fonts/Fredoka-Bold.ttf"), 0],
+		["nunito", "/tmp/fonts/Nunito-var.ttf", 800],
+		["baloo2", "/tmp/fonts/Baloo2-var.ttf", 800],
+		["poppins", "/tmp/fonts/Poppins-SemiBold.ttf", 0],
+		["lilita", "/tmp/fonts/LilitaOne-Regular.ttf", 0],
+	]
+	for spec in fonts:
+		var face: Font = spec[1] if spec[1] is Font else _load_preview_font(str(spec[1]), int(spec[2]))
+		Session.theme.ui_font = face
+		show_setup("vs")
+		var setup := screen as SetupScreen
+		setup.rows[0].mode = "human_local"
+		setup.rows[1].mode = "bot"
+		setup.rows[2].mode = "off"
+		setup.rows[3].mode = "human_local"
+		for row in setup.rows:
+			row.queue_redraw()
+		setup._sync_bars()
+		await _settle()
+		_snap_abs(out + "/fonts-%s-setup.png" % str(spec[0]))
+		show_game(_demo_state())
+		await _settle()
+		_snap_abs(out + "/fonts-%s-game.png" % str(spec[0]))
 	get_tree().quit()

@@ -56,9 +56,8 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var anchor := _anchor * _px
-	if shadow_tex != null:
-		var shadow_size := SHADOW_SIZE * _px
-		draw_texture_rect(shadow_tex, Rect2(anchor - shadow_size * 0.5, shadow_size), false)
+	if shadow_tex != null and tex != null and shadow_tex.get_width() > 200:
+		draw_texture_rect(shadow_tex, Rect2(Vector2.ZERO, size), false)
 	else:
 		var shadow_w := size.x * 0.62
 		var shadow_h := maxf(3.0, size.x * 0.16)
@@ -70,8 +69,8 @@ func _draw() -> void:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 	if selected:
 		var pulse := 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) / 160.0)
-		var foot := anchor + Vector2(0, size.x * 0.04)
-		var rad := maxf(12.0, size.x * 0.55)
+		var foot := anchor + Vector2(0, -size.y * 0.015)
+		var rad := maxf(10.0, size.x * 0.22)
 		draw_arc(foot, rad, 0.0, TAU, 40, Color(1.0, 0.9, 0.4, 0.98), maxf(5.0, size.x * 0.12), true)
 		draw_arc(foot, rad * 1.16, 0.0, TAU, 40, Color(1.0, 0.72, 0.16, 0.65 * pulse), maxf(3.0, size.x * 0.06), true)
 	if Session != null and bool(Session.settings.get("colorblind", false)):

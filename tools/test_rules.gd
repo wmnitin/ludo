@@ -36,6 +36,7 @@ func _dice_colour_guard() -> void:
 	check(src.contains("static func color_change_allowed"), "dice colour guard is defined")
 	check(src.contains("return not spinning"), "pip colour must stay put while a roll is spinning")
 	check(src.contains("Dice pip colour ignored during a roll"), "a mid-roll colour change is rejected")
+	check(src.contains("if not color_change_allowed(_spinning)"), "a refresh during the tumble cannot recolour the pips")
 
 
 func check(cond: bool, message: String) -> void:

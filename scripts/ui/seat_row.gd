@@ -58,8 +58,14 @@ func _draw() -> void:
 	WoodDraw.panel(self, Rect2(Vector2.ZERO, size), 22, theme, false)
 	var pawn_rect := Rect2(12, 6, size.y * 0.42, size.y - 12)
 	if theme.pawn_textures.size() > seat_index and theme.pawn_textures[seat_index] != null:
-		var tint := Color("f2b719") if seat_index == 2 else Color.WHITE
-		draw_texture_rect(theme.pawn_textures[seat_index], pawn_rect, false, tint)
+		var tex := theme.pawn_textures[seat_index]
+		var aspect := tex.get_width() / float(tex.get_height())
+		var ph := pawn_rect.size.y
+		var pw := minf(pawn_rect.size.x, ph * aspect)
+		ph = pw / aspect
+		var at := pawn_rect.position + Vector2((pawn_rect.size.x - pw) * 0.5, pawn_rect.size.y - ph)
+		var tint := Color.WHITE
+		draw_texture_rect(tex, Rect2(at, Vector2(pw, ph)), false, tint)
 	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.22, 24, 34))
 	var name_col := _name_column()

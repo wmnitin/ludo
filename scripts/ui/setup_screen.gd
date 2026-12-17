@@ -66,7 +66,7 @@ func _build() -> void:
 	leave_label.text = "Leave base"
 	leave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	leave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	leave_label.add_theme_font_size_override("font_size", 34)
+	leave_label.add_theme_font_size_override("font_size", 40)
 	leave_label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
 	leave_label.add_theme_color_override("font_outline_color", Color(0.28, 0.14, 0.07))
 	leave_label.add_theme_constant_override("outline_size", 8)

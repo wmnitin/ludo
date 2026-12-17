@@ -41,6 +41,7 @@ var pawns: Array[PawnToken] = []
 var _board_tex: Texture2D
 var _shadow_tex: Texture2D
 var _pawn_tex: Array[Texture2D] = []
+var _pawn_shadow: Array[Texture2D] = []
 var _hi: Control
 var _table := false
 var _places := {}
@@ -72,6 +73,11 @@ func _ready() -> void:
 			_pawn_tex.append(load(tilted))
 		else:
 			_pawn_tex.append(load("res://assets/board3d/pawn-%s.png" % color_name))
+		var shade := "res://assets/table/pawn-shadow-%s.png" % color_name
+		if ResourceLoader.exists(shade):
+			_pawn_shadow.append(load(shade))
+		else:
+			_pawn_shadow.append(_shadow_tex)
 	for seat_i in 4:
 		for token_i in 4:
 			var pawn := PawnToken.new()
@@ -98,7 +104,7 @@ func pawn(seat_i: int, token_i: int) -> PawnToken:
 func solo_scale() -> float:
 	_layout_geometry()
 	if _table:
-		return 0.92 * cell_size / 500.0
+		return 1.05 * cell_size / 500.0
 	return PAWN_WIDTH_CELLS * cell_size / BODY_PX
 
 
@@ -164,6 +170,8 @@ func sync(state: MatchState, selectable: Dictionary) -> void:
 		for token_i in 4:
 			var token := pawn(seat_i, token_i)
 			token.tex = _pawn_tex[seat.color]
+			if seat.color < _pawn_shadow.size():
+				token.shadow_tex = _pawn_shadow[seat.color]
 			var show := seat.active
 			token.visible = show
 			if not show:
