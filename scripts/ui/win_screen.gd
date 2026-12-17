@@ -7,6 +7,7 @@ signal change_players
 
 var state: MatchState
 var _bits: Array[Dictionary] = []
+var _crown_tex: Texture2D
 
 
 func _ready() -> void:
@@ -42,8 +43,11 @@ func _build() -> void:
 	var confetti := Control.new()
 	confetti.name = "Confetti"
 	confetti.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	confetti.z_index = 4
 	confetti.draw.connect(_draw_confetti)
 	add_child(confetti)
+	if ResourceLoader.exists("res://assets/brand/crown.png"):
+		_crown_tex = load("res://assets/brand/crown.png")
 	var hero := Control.new()
 	hero.name = "Hero"
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,15 +69,18 @@ func _build() -> void:
 	again.name = "Again"
 	again.text = "Play again"
 	again.primary = true
+	again.z_index = 6
 	again.pressed.connect(func() -> void: replay.emit())
 	add_child(again)
 	var change := WoodButton.new()
 	change.name = "Change"
+	change.z_index = 6
 	change.text = "Change players"
 	change.pressed.connect(func() -> void: change_players.emit())
 	add_child(change)
 	var home_button := WoodButton.new()
 	home_button.name = "Home"
+	home_button.z_index = 6
 	home_button.text = "Home"
 	home_button.pressed.connect(func() -> void: home.emit())
 	add_child(home_button)
@@ -138,8 +145,13 @@ func _draw_hero() -> void:
 	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
 		var ph := minf(hero.size.y * 0.62, 340.0)
 		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(36, 24, ph * 0.5, ph), false)
-	var crown_w := 68.0
-	_crown(hero, Vector2(hero.size.x * 0.5, 20.0 + crown_w * 0.55), crown_w)
+	if _crown_tex != null:
+		var crown_s := minf(hero.size.y * 0.42, hero.size.x * 0.34)
+		var crown_at := Vector2(hero.size.x - crown_s - 28.0, 18.0)
+		hero.draw_texture_rect(_crown_tex, Rect2(crown_at, Vector2(crown_s, crown_s)), false)
+	else:
+		var crown_w := minf(72.0, hero.size.y * 0.16)
+		_crown(hero, Vector2(hero.size.x * 0.58, hero.size.y * 0.34), crown_w)
 	var font := Session.ui_font()
 	var title := "%s wins!" % ["Red", "Green", "Yellow", "Blue"][clampi(winner.color, 0, 3)]
 	var font_size := 68
@@ -187,23 +199,24 @@ func _process(delta: float) -> void:
 
 
 func _crown(ci: CanvasItem, center: Vector2, w: float) -> void:
-	var gold := Color("e2b04a")
-	var pts := PackedVector2Array([
-		center + Vector2(-w, w * 0.55),
-		center + Vector2(-w * 0.62, -w * 0.05),
-		center + Vector2(-w * 0.22, w * 0.28),
-		center + Vector2(0, -w * 0.5),
-		center + Vector2(w * 0.22, w * 0.28),
-		center + Vector2(w * 0.62, -w * 0.05),
-		center + Vector2(w, w * 0.55),
+	var gold := Color("f0c14a")
+	var dark := Color("b8860b")
+	var band := Rect2(center + Vector2(-w * 0.95, w * 0.15), Vector2(w * 1.9, w * 0.38))
+	ci.draw_colored_polygon(WoodDraw.rounded(band, w * 0.08), dark)
+	var peaks := PackedVector2Array([
+		center + Vector2(-w * 0.9, w * 0.2),
+		center + Vector2(-w * 0.62, -w * 0.55),
+		center + Vector2(-w * 0.28, w * 0.05),
+		center + Vector2(0, -w * 0.85),
+		center + Vector2(w * 0.28, w * 0.05),
+		center + Vector2(w * 0.62, -w * 0.55),
+		center + Vector2(w * 0.9, w * 0.2),
 	])
-	ci.draw_colored_polygon(pts, gold)
-	ci.draw_colored_polygon(PackedVector2Array([
-		center + Vector2(-w, w * 0.55),
-		center + Vector2(w, w * 0.55),
-		center + Vector2(w, w * 0.85),
-		center + Vector2(-w, w * 0.85),
-	]), gold.darkened(0.08))
+	ci.draw_colored_polygon(peaks, gold)
+	for tip in [Vector2(-w * 0.62, -w * 0.55), Vector2(0, -w * 0.85), Vector2(w * 0.62, -w * 0.55)]:
+		ci.draw_circle(center + tip, w * 0.12, Color("fff1b8"))
+		ci.draw_circle(center + tip, w * 0.07, Color("c9a227"))
+	ci.draw_colored_polygon(WoodDraw.rounded(band, w * 0.08), Color(gold.r, gold.g, gold.b, 0.35))
 
 
 func _draw_confetti() -> void:

@@ -140,6 +140,7 @@ func _review() -> void:
 	_snap_abs(out + "/review-green.png")
 	var green_game := screen as GameScreen
 	print("tap-ready armed=", green_game.dice.armed, " awaiting=", green_game._awaiting_roll)
+	green_game.dice.record_clip = false
 	green_game._on_dice()
 	var spun := false
 	for _i in 20:
@@ -149,12 +150,15 @@ func _review() -> void:
 	while green_game.dice._spinning:
 		await get_tree().process_frame
 	print("after-tap phase=", green_game.state.phase, " roll=", green_game.state.roll, " face=", green_game.dice.face, " spun=", spun)
-	var game := _review_move_state()
-	show_game(game)
-	for _i in 10:
-		await get_tree().process_frame
-	await _settle()
+	show_game(_review_move_state())
+	var move_game := screen as GameScreen
+	await _wait_highlights(move_game)
 	_snap_abs(out + "/review-move.png")
+	_snap_abs(out + "/review-red-move.png")
+	show_game(_review_star_state())
+	var star_game := screen as GameScreen
+	await _wait_highlights(star_game)
+	_snap_abs(out + "/review-star.png")
 	var board_game := screen as GameScreen
 	board_game.dice.visible = false
 	board_game._reaction.play("cut", 0, 3)
@@ -180,6 +184,8 @@ func _review() -> void:
 	show_game(_demo_state())
 	await _settle()
 	var live := screen as GameScreen
+	live.dice.record_clip = true
+	live.dice._frame_i = 0
 	live.dice.set_turn_color(Color("cc2b23"))
 	await live.dice.animate_to(6)
 	live.dice.set_turn_color(Color("2b913d"))
@@ -194,6 +200,26 @@ func _review_green_state() -> MatchState:
 	state.current = 1
 	state.phase = MatchState.PHASE_ROLL
 	state.players[1].controller = "human_local"
+	return state
+
+
+func _wait_highlights(game: GameScreen) -> void:
+	for _i in 45:
+		await get_tree().process_frame
+		if game != null and game._awaiting_move and not game.board._highlight.is_empty():
+			break
+	await _settle()
+
+
+func _review_star_state() -> MatchState:
+	var state := _demo_state()
+	state.phase = MatchState.PHASE_MOVE
+	state.roll = 3
+	# Red progress 5 plus a roll of 3 lands on the painted star.
+	_set_progress(state, 0, [5, -1, -1, -1])
+	_set_progress(state, 1, [-1, -1, -1, -1])
+	_set_progress(state, 2, [-1, -1, -1, -1])
+	_set_progress(state, 3, [-1, -1, -1, -1])
 	return state
 
 

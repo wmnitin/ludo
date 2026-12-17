@@ -35,7 +35,8 @@ func apply_scale(px_per_image: float) -> void:
 	if tex_size.y > 1200.0:
 		_anchor = ANCHOR_PX
 	else:
-		_anchor = Vector2(tex_size.x * 0.5, tex_size.y * 0.93)
+		# Table pawns are cropped to the silhouette. The contact is the base lip.
+		_anchor = Vector2(tex_size.x * 0.5, tex_size.y - 4.0)
 	pivot_offset = _anchor * px_per_image
 
 
@@ -58,6 +59,13 @@ func _draw() -> void:
 	if shadow_tex != null:
 		var shadow_size := SHADOW_SIZE * _px
 		draw_texture_rect(shadow_tex, Rect2(anchor - shadow_size * 0.5, shadow_size), false)
+	else:
+		var shadow_w := size.x * 0.62
+		var shadow_h := maxf(3.0, size.x * 0.16)
+		var oval := Rect2(anchor + Vector2(-shadow_w * 0.5, -shadow_h * 0.35), Vector2(shadow_w, shadow_h))
+		draw_set_transform(oval.get_center(), 0.0, oval.size * 0.5)
+		draw_circle(Vector2.ZERO, 1.0, Color(0.05, 0.03, 0.02, 0.38))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if tex != null:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 	if selected:

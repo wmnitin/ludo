@@ -97,8 +97,16 @@ func pawn(seat_i: int, token_i: int) -> PawnToken:
 func solo_scale() -> float:
 	_layout_geometry()
 	if _table:
-		return 1.15 * cell_size / 500.0
+		return 0.92 * cell_size / 500.0
 	return PAWN_WIDTH_CELLS * cell_size / BODY_PX
+
+
+func tray_bottom() -> float:
+	_layout_geometry()
+	if _table and _meta.has("tray"):
+		var br: Array = (_meta["tray"] as Dictionary)["br"]
+		return _map(Vector2(float(br[0]), float(br[1]))).y
+	return felt_rect().end.y
 
 
 func felt_rect() -> Rect2:
@@ -284,13 +292,16 @@ func _draw_turn_glow() -> void:
 	var box := _yard_box(glow_color)
 	if box.size.x < 4.0:
 		return
-	var pulse := 0.35 + 0.25 * sin(float(Time.get_ticks_msec()) / 280.0)
+	var pulse := 0.62 + 0.38 * sin(float(Time.get_ticks_msec()) / 260.0)
 	var cols := [Color("cc2b23"), Color("2b913d"), Color("f2b719"), Color("2860c6")]
 	var tint: Color = cols[clampi(glow_color, 0, 3)]
-	draw_rect(box.grow(10.0), Color(tint.r, tint.g, tint.b, 0.16 * pulse))
-	draw_rect(box, Color(tint.r, tint.g, tint.b, 0.10 + 0.08 * pulse))
-	var bob := sin(float(Time.get_ticks_msec()) / 220.0) * 8.0
-	var tip := Vector2(box.position.x + box.size.x * 0.5, box.position.y - 18.0 + bob)
+	var outer := WoodDraw.rounded(box.grow(26.0), 22.0)
+	draw_colored_polygon(outer, Color(tint.r, tint.g, tint.b, 0.22 * pulse))
+	var rim := WoodDraw.rounded(box.grow(8.0), 16.0)
+	draw_polyline(rim + PackedVector2Array([rim[0]]), Color(tint.r, tint.g, tint.b, 0.95), 10.0 + 4.0 * pulse, true)
+	draw_colored_polygon(WoodDraw.rounded(box, 12.0), Color(tint.r, tint.g, tint.b, 0.18 + 0.1 * pulse))
+	var bob := sin(float(Time.get_ticks_msec()) / 220.0) * 6.0
+	var tip := Vector2(box.position.x + box.size.x * 0.5, box.position.y + box.size.y * 0.28 + bob)
 	var arrow := PackedVector2Array([
 		tip + Vector2(0, 26),
 		tip + Vector2(-16, 0),

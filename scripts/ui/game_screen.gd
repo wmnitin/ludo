@@ -70,11 +70,13 @@ func _build() -> void:
 	var pause := WoodButton.new()
 	pause.name = "Pause"
 	pause.glyph = "pause"
+	pause.round_dark = true
 	pause.pressed.connect(_open_pause)
 	add_child(pause)
 	var help := WoodButton.new()
 	help.name = "Help"
 	help.text = "?"
+	help.round_dark = true
 	help.pressed.connect(_show_help)
 	add_child(help)
 	_status = Label.new()
@@ -99,7 +101,7 @@ func _build() -> void:
 	add_child(dice)
 	_reaction = ReactionView.new()
 	_reaction.name = "Reaction"
-	_reaction.z_index = 40
+	_reaction.z_index = 6
 	add_child(_reaction)
 	var undo := WoodButton.new()
 	undo.name = "Undo"
@@ -111,22 +113,17 @@ func _build() -> void:
 	hint.name = "Hint"
 	hint.text = "Tap the dice to roll"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.add_theme_font_size_override("font_size", 28)
-	hint.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+	hint.add_theme_font_size_override("font_size", 32)
+	hint.add_theme_color_override("font_color", Color(0.98, 0.95, 0.90))
+	hint.add_theme_color_override("font_outline_color", Color(0.22, 0.12, 0.06))
+	hint.add_theme_constant_override("outline_size", 8)
 	add_child(hint)
 	for i in 4:
-		var tag := Panel.new()
+		var tag := Control.new()
 		tag.name = "Tag%d" % i
 		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var label := Label.new()
-		label.name = "Text"
-		label.text = ["Red", "Green", "Yellow", "Blue"][i]
-		label.set_anchors_preset(Control.PRESET_FULL_RECT)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 28)
-		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		tag.add_child(label)
+		tag.z_index = 30
+		tag.draw.connect(_paint_tag.bind(i))
 		add_child(tag)
 	for node_name in ["Bar", "Pause", "Help", "Title", "Hint"]:
 		var front := get_node(node_name)
@@ -154,11 +151,22 @@ func _build_overlay(node_name: String, title: String, button_text: String, actio
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_STOP
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	if node_name == "PauseOverlay":
+		var blur := ColorRect.new()
+		blur.name = "Blur"
+		blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		blur.set_anchors_preset(Control.PRESET_FULL_RECT)
+		blur.material = _pause_blur_material()
+		layer.add_child(blur)
 	layer.draw.connect(func() -> void:
-		layer.draw_rect(Rect2(Vector2.ZERO, layer.size), Color(0.2, 0.12, 0.08, 0.55))
-		if Session.theme != null:
-			var sheet := Rect2(layer.size.x * 0.08, layer.size.y * 0.12, layer.size.x * 0.84, layer.size.y * 0.76)
-			layer.draw_colored_polygon(WoodDraw.rounded(sheet, 28), Color(Session.theme.linen, 0.97))
+		if not layer.has_node("Blur"):
+			layer.draw_rect(Rect2(Vector2.ZERO, layer.size), Color(0.12, 0.08, 0.05, 0.62))
+		if Session.theme != null and layer.has_meta("sheet"):
+			var sheet: Rect2 = layer.get_meta("sheet")
+			layer.draw_colored_polygon(WoodDraw.rounded(sheet, 28), Color(Session.theme.linen, 0.98))
+		elif Session.theme != null:
+			var sheet := Rect2(layer.size.x * 0.08, layer.size.y * 0.28, layer.size.x * 0.84, layer.size.y * 0.36)
+			layer.draw_colored_polygon(WoodDraw.rounded(sheet, 28), Color(Session.theme.linen, 0.98))
 	)
 	_ui_layer.add_child(layer)
 	var heading := Label.new()
@@ -206,6 +214,14 @@ func _build_overlay(node_name: String, title: String, button_text: String, actio
 	Session.apply_font(layer)
 
 
+func _pause_blur_material() -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = "shader_type canvas_item;\nuniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;\nvoid fragment() {\n\tvec3 col = vec3(0.0);\n\tfloat wsum = 0.0;\n\tvec2 px = vec2(0.0034, 0.0019);\n\tfor (int y = -3; y <= 3; y++) {\n\t\tfor (int x = -3; x <= 3; x++) {\n\t\t\tfloat w = 1.0 - length(vec2(float(x), float(y))) / 5.0;\n\t\t\tw = max(w, 0.05);\n\t\t\tcol += texture(screen_tex, SCREEN_UV + vec2(float(x), float(y)) * px).rgb * w;\n\t\t\twsum += w;\n\t\t}\n\t}\n\tcol = col / wsum;\n\tCOLOR = vec4(col * 0.55 + vec3(0.08, 0.05, 0.03), 0.86);\n}\n"
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	return mat
+
+
 func _plain_on_linen(label: Label) -> void:
 	label.add_theme_constant_override("outline_size", 0)
 	if Session.theme != null:
@@ -233,17 +249,17 @@ func _layout() -> void:
 	bar.size = Vector2(width, header_h)
 	bar.queue_redraw()
 	var pause: Control = get_node("Pause")
-	var pause_s := touch
+	var pause_s := header_h - 12.0
 	_pause_w = pause_s
-	pause.position = Vector2(left + 8.0, y + (header_h - pause_s) * 0.5)
+	pause.position = bar.position + Vector2(6.0, 6.0)
 	pause.size = Vector2(pause_s, pause_s)
 	var help: Control = get_node("Help")
 	help.size = Vector2(pause_s, pause_s)
-	help.position = Vector2(left + width - pause_s - 8.0, pause.position.y)
+	help.position = bar.position + Vector2(width - pause_s - 6.0, 6.0)
 	var title: Control = get_node("Title")
-	var chip := 44.0
-	title.position = bar.position + Vector2(pause_s + chip, 0)
-	title.size = Vector2(width - pause_s * 2.0 - chip - 12.0, header_h)
+	var chip := 36.0
+	title.position = bar.position + Vector2(pause_s + chip + 8.0, 0)
+	title.size = Vector2(width - pause_s * 2.0 - chip - 28.0, header_h)
 	_fit_banner()
 	board.position = Vector2.ZERO
 	board.size = vp
@@ -251,11 +267,16 @@ func _layout() -> void:
 	dice.size = felt.size
 	dice.position = felt.position
 	var hint: Control = get_node("Hint")
-	hint.position = Vector2(left, minf(felt.end.y + 52.0, vp.y - touch))
+	var hint_y := board.tray_bottom() + 18.0
+	hint.position = Vector2(left, hint_y)
 	hint.size = Vector2(width, touch * 0.7)
-	var react_w := minf(width * 0.72, felt.size.x * 1.35)
-	_reaction.size = Vector2(react_w, react_w * 0.72)
-	_reaction.position = Vector2((vp.x - react_w) * 0.5, felt.position.y - _reaction.size.y * 0.72)
+	hint.add_theme_color_override("font_color", Color(0.98, 0.95, 0.90))
+	hint.add_theme_color_override("font_outline_color", Color(0.22, 0.12, 0.06))
+	hint.add_theme_constant_override("outline_size", 8)
+	var react_w := vp.x * 0.46
+	_reaction.size = Vector2(react_w, react_w * 0.62)
+	var mid := board.corner("tl").lerp(board.corner("br"), 0.5)
+	_reaction.position = mid - _reaction.size * 0.5
 	var undo: Control = get_node("Undo")
 	undo.size = Vector2(touch * 2.2, touch * 0.85)
 	undo.position = Vector2(felt.position.x, felt.position.y - undo.size.y - 8.0)
@@ -280,12 +301,15 @@ func _layout_overlay(node_name: String) -> void:
 	var x := (vp.x - width) * 0.5
 	var row_h := maxf(48.0 * vp.x / 411.43, 88.0)
 	if layer.has_node("Restart"):
-		var y := vp.y * 0.14
-		heading.position = Vector2(0, y)
-		heading.size = Vector2(vp.x, 64)
-		detail.position = Vector2(x, y + 64)
-		detail.size = Vector2(width, 10)
-		y += 80.0
+		_sync_toggles()
+		var sheet_h := 36.0 + 70.0 + 7.0 * (row_h + 10.0)
+		var y := maxf(vp.y * 0.08, (vp.y - sheet_h) * 0.42)
+		layer.set_meta("sheet", Rect2(x - 28.0, y, width + 56.0, sheet_h))
+		heading.position = Vector2(0, y + 28.0)
+		heading.size = Vector2(vp.x, 56)
+		detail.position = Vector2(x, y + 84)
+		detail.size = Vector2(width, 8)
+		y += 96.0
 		for name in ["Sound", "Music", "Haptics", "How", "Action", "Restart", "Home"]:
 			var row: Control = layer.get_node(name)
 			row.position = Vector2(x, y)
@@ -315,44 +339,52 @@ func _draw_bar() -> void:
 
 
 func _layout_tags(touch: float) -> void:
-	var names := ["Red", "Green", "Yellow", "Blue"]
-	var cols := [Color("cc2b23"), Color("2b913d"), Color("f2b719"), Color("2860c6")]
 	var anchors := ["tl", "tr", "br", "bl"]
-	var active := -1
-	if state != null:
-		active = state.current_seat().color
 	for i in 4:
-		var tag: Panel = get_node("Tag%d" % i)
+		var tag: Control = get_node("Tag%d" % i)
 		var at := board.corner(anchors[i])
-		var w := touch * 2.1
-		var h := touch * 0.72
+		var w := touch * 2.35
+		var h := touch * 0.78
 		var pos := at
 		if i == 0:
-			pos += Vector2(18, -h - 10)
+			pos += Vector2(-8, -h - 28)
 		elif i == 1:
-			pos += Vector2(-w - 18, -h - 10)
+			pos += Vector2(-w + 8, -h - 28)
 		elif i == 2:
-			pos += Vector2(-w - 18, 16)
+			pos += Vector2(-w + 8, 22)
 		else:
-			pos += Vector2(18, 16)
+			pos += Vector2(-8, 22)
 		tag.position = pos
 		tag.size = Vector2(w, h)
-		var on := i == active
-		var style := StyleBoxFlat.new()
-		style.bg_color = cols[i] if on else Color(0.24, 0.15, 0.1, 0.88)
-		style.corner_radius_top_left = int(h * 0.5)
-		style.corner_radius_top_right = int(h * 0.5)
-		style.corner_radius_bottom_left = int(h * 0.5)
-		style.corner_radius_bottom_right = int(h * 0.5)
-		if on:
-			style.border_color = Color(1, 1, 1, 0.8)
-			style.set_border_width_all(3)
-		tag.add_theme_stylebox_override("panel", style)
-		var text: Label = tag.get_node("Text")
-		text.text = names[i]
-		var ink := Color(0.24, 0.13, 0.05) if i == 2 and on else Color(0.99, 0.97, 0.92)
-		text.add_theme_color_override("font_color", ink)
-		tag.modulate = Color(1, 1, 1, 1.0 if on else 0.78)
+		tag.queue_redraw()
+
+
+func _paint_tag(i: int) -> void:
+	var tag: Control = get_node("Tag%d" % i)
+	var names := ["Red", "Green", "Yellow", "Blue"]
+	var cols := [Color("cc2b23"), Color("2b913d"), Color("f2b719"), Color("2860c6")]
+	var active := state.current_seat().color if state != null else -1
+	var on := i == active
+	var col: Color = cols[i]
+	var font := Session.ui_font() if Session != null else ThemeDB.fallback_font
+	var font_size := int(clampf(tag.size.y * 0.42, 22, 32))
+	if on:
+		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2(4, 6), tag.size - Vector2(8, 10)), tag.size.y * 0.45), Color(col.r, col.g, col.b, 0.35))
+		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size - Vector2(0, 4)), tag.size.y * 0.48), col)
+		var pointer := PackedVector2Array()
+		var mid := tag.size.x * 0.5
+		if i <= 1:
+			pointer = PackedVector2Array([Vector2(mid - 8, tag.size.y - 6), Vector2(mid + 8, tag.size.y - 6), Vector2(mid, tag.size.y + 8)])
+		else:
+			pointer = PackedVector2Array([Vector2(mid - 8, 6), Vector2(mid + 8, 6), Vector2(mid, -8)])
+		tag.draw_colored_polygon(pointer, col)
+		var ink := Color(0.28, 0.14, 0.05) if i == 2 else Color(0.99, 0.97, 0.93)
+		var tw := font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		tag.draw_string(font, Vector2((tag.size.x - tw) * 0.5, tag.size.y * 0.68), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+	else:
+		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size), tag.size.y * 0.5), Color(0.22, 0.13, 0.08, 0.92))
+		tag.draw_circle(Vector2(22, tag.size.y * 0.5), 7.0, col)
+		tag.draw_string(font, Vector2(38, tag.size.y * 0.68), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.96, 0.93, 0.88))
 
 
 func _draw_tray() -> void:
@@ -655,6 +687,7 @@ func _open_pause() -> void:
 		return
 	_paused = true
 	_layout()
+	_sync_toggles()
 	get_tree().paused = true
 	_ui_layer.get_node("PauseOverlay").visible = true
 
@@ -727,7 +760,7 @@ func _banner(text: String, color: Color) -> void:
 	_banner_color = color
 	title.add_theme_color_override("font_color", Color(0.99, 0.96, 0.90))
 	title.add_theme_color_override("font_outline_color", Color(0.22, 0.10, 0.05))
-	title.add_theme_constant_override("outline_size", 8)
+	title.add_theme_constant_override("outline_size", 0)
 	_fit_banner()
 	var bar: Control = get_node_or_null("Bar")
 	if bar != null:
@@ -820,9 +853,22 @@ func _undo_move() -> void:
 	_kick()
 
 
+func _sync_toggles() -> void:
+	var layer: Node = _ui_layer.get_node("PauseOverlay")
+	for spec in [["Sound", "sfx"], ["Music", "music"], ["Haptics", "vibrate"]]:
+		var button := layer.get_node(spec[0]) as WoodButton
+		if button == null:
+			continue
+		button.text = spec[0]
+		button.switch_on = 1 if bool(Session.settings.get(spec[1], true)) else 0
+		button.queue_redraw()
+
+
 func _toggle_setting(key: String, button: WoodButton) -> void:
 	Session.settings[key] = not bool(Session.settings.get(key, true))
-	button.text = "%s: %s" % [button.name, "On" if bool(Session.settings[key]) else "Off"]
+	button.text = button.name
+	button.switch_on = 1 if bool(Session.settings[key]) else 0
+	button.queue_redraw()
 	Session.save_settings()
 	if Session.audio != null:
 		Session.audio.set_sfx(bool(Session.settings.sfx))

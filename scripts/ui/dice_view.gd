@@ -11,9 +11,11 @@ signal bounced
 
 var face := 1
 var armed := false
+var record_clip := true
 var turn_color := Color("cc2b23")
 var _spinning := false
 var _die: Node3D
+var _shadow: MeshInstance3D
 var _pip_mat: StandardMaterial3D
 var _vp: SubViewport
 var _cue := 0.0
@@ -38,7 +40,7 @@ func _ready() -> void:
 	var env := WorldEnvironment.new()
 	var world := Environment.new()
 	world.background_mode = Environment.BG_COLOR
-	world.background_color = Color(0.045, 0.11, 0.07)
+	world.background_color = Color(0.286, 0.408, 0.298)
 	world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.ambient_light_color = Color(0.95, 0.92, 0.84)
 	world.ambient_light_energy = 0.55
@@ -54,9 +56,23 @@ func _ready() -> void:
 	fill.light_color = Color(0.8, 0.88, 1)
 	_vp.add_child(fill)
 	var cam := Camera3D.new()
-	cam.fov = 30
+	cam.fov = 20
 	_vp.add_child(cam)
-	cam.look_at_from_position(Vector3(0.1, 3.1, 1.85), Vector3(0, 0.25, 0))
+	cam.look_at_from_position(Vector3(0.08, 2.8, 1.4), Vector3(0, 0.28, 0))
+	_shadow = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.95, 0.62)
+	_shadow.mesh = quad
+	var shade := StandardMaterial3D.new()
+	shade.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shade.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shade.albedo_color = Color(0, 0, 0, 0.42)
+	shade.albedo_texture = _soft_shadow_tex()
+	shade.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	_shadow.material_override = shade
+	_shadow.rotation_degrees = Vector3(-90, 0, 0)
+	_shadow.position = Vector3(0.05, 0.02, 0)
+	_vp.add_child(_shadow)
 	_die = Node3D.new()
 	_vp.add_child(_die)
 	_build_die()
@@ -78,17 +94,15 @@ func set_turn_color(color: Color) -> void:
 func _build_die() -> void:
 	var ivory := StandardMaterial3D.new()
 	ivory.albedo_color = Color(0.93, 0.88, 0.76)
-	ivory.roughness = 0.28
-	ivory.metallic_specular = 0.55
+	ivory.roughness = 0.48
+	ivory.metallic_specular = 0.35
 	ivory.clearcoat_enabled = true
-	ivory.clearcoat = 0.7
-	ivory.clearcoat_roughness = 0.08
+	ivory.clearcoat = 0.22
+	ivory.clearcoat_roughness = 0.35
 	_pip_mat = StandardMaterial3D.new()
 	_pip_mat.albedo_color = turn_color
-	_pip_mat.roughness = 0.22
-	_pip_mat.emission_enabled = true
-	_pip_mat.emission = turn_color
-	_pip_mat.emission_energy_multiplier = 0.35
+	_pip_mat.roughness = 0.72
+	_pip_mat.emission_enabled = false
 	var packed: PackedScene = load("res://assets/dice/ivory.glb")
 	if packed == null:
 		packed = load("res://assets/dice/die.glb")
@@ -139,8 +153,8 @@ func _apply_face(value: int) -> void:
 	face = clampi(value, 1, 6)
 	if _die != null:
 		_die.basis = _basis_for(face)
-		_die.position = Vector3(0.05, 0.52, 0.0)
-		_die.scale = Vector3.ONE
+		_die.position = Vector3(0.05, 0.36, 0.0)
+		_die.scale = Vector3(0.62, 0.62, 0.62)
 
 
 func _process(delta: float) -> void:
@@ -175,53 +189,43 @@ func animate_to(value: int) -> void:
 	queue_redraw()
 	if Session != null and Session.audio != null:
 		Session.audio.play("roll")
-	var recording := "--review" in OS.get_cmdline_user_args()
+	var recording := record_clip and "--review" in OS.get_cmdline_user_args()
 	var final_basis := _basis_for(value)
-	var pos := Vector3(randf_range(-1.15, -0.45), randf_range(1.35, 1.85), randf_range(-0.35, 0.35))
-	var vel := Vector3(randf_range(1.6, 2.8), randf_range(1.5, 2.6), randf_range(-0.7, 0.7))
-	var spin := Vector3(randf_range(-16, 16), randf_range(-9, 9), randf_range(-16, 16))
-	var orient := Basis(Vector3(randf_range(-1, 1), 1, randf_range(-1, 1)).normalized(), randf() * TAU)
-	var bounce_keep := 0.55
-	var bounces := 0
-	var settle := -1.0
+	var rest_y := 0.36
+	var scale := 0.62
+	# Three felt contacts, then a slide. Spin covers a bit more than three full turns
+	# before the face eases flat, and each hop is lower than the one before it.
+	var contacts: Array[float] = [0.30, 0.62, 0.90]
+	var hop_h: Array[float] = [0.78, 0.40, 0.16]
+	var axis := Vector3(0.72, 0.18 + randf_range(-0.08, 0.08), 0.55 + randf_range(-0.1, 0.1)).normalized()
+	var turns := 3.15
+	var entry := Vector3(randf_range(-0.42, -0.30), 1.15, randf_range(-0.08, 0.08))
+	var land := Vector3(randf_range(-0.08, 0.06), rest_y, randf_range(-0.05, 0.05))
+	var slide := Vector3(0.04, rest_y, 0.0)
 	var t := 0.0
-	var rest_y := 0.52
-	while t < 1.45 and settle < 0.34:
+	var bounces := 0
+	var next_contact := 0
+	var duration := 1.32
+	while t < duration:
 		var step := 1.0 / 30.0 if recording else clampf(get_process_delta_time(), 0.001, 0.05)
-		if settle < 0.0:
-			vel.y -= 11.5 * step
-			pos += vel * step
-			if spin.length() > 0.01:
-				orient = Basis(spin.normalized(), spin.length() * step) * orient
-			if absf(pos.x) > 1.15:
-				pos.x = clampf(pos.x, -1.15, 1.15)
-				vel.x = -vel.x * 0.45
-			if absf(pos.z) > 0.55:
-				pos.z = clampf(pos.z, -0.55, 0.55)
-				vel.z = -vel.z * 0.45
-			if pos.y <= rest_y and vel.y < 0.0:
-				pos.y = rest_y
-				vel.y = -vel.y * bounce_keep
-				vel.x *= 0.78
-				vel.z *= 0.78
-				spin *= 0.66
-				bounce_keep *= 0.58
-				bounces += 1
-				_thud()
-				if bounces >= 3 and absf(vel.y) < 0.55:
-					settle = 0.0
-			if t > 1.05:
-				settle = 0.0
-			_die.scale = Vector3.ONE
-		else:
-			settle += step
-			var u := clampf(settle / 0.32, 0.0, 1.0)
+		t = minf(t + step, duration)
+		var pos := _throw_position(t, contacts, hop_h, entry, land, slide, rest_y)
+		var spin_u := clampf(t / 1.02, 0.0, 1.0)
+		var orient := Basis(axis, spin_u * TAU * turns)
+		if t > 1.02:
+			var u := clampf((t - 1.02) / 0.30, 0.0, 1.0)
 			var ease := u * u * (3.0 - 2.0 * u)
-			pos = pos.lerp(Vector3(0.04, rest_y, 0.0), ease)
-			orient = orient.slerp(final_basis, ease)
-			_die.scale = Vector3.ONE.lerp(Vector3(1.04, 0.9, 1.04), sin(u * PI) * 0.35)
+			orient = Basis(axis, TAU * turns).slerp(final_basis, ease)
+		var squash := 1.0
+		if next_contact < contacts.size() and t >= contacts[next_contact]:
+			bounces += 1
+			next_contact += 1
+			squash = 0.82
+			_thud()
 		_die.position = pos
 		_die.basis = orient.orthonormalized()
+		_die.scale = Vector3(scale * (2.0 - squash) * 0.5 + scale * 0.5, scale * squash, scale)
+		_place_shadow(pos, rest_y)
 		if recording:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
@@ -230,20 +234,66 @@ func animate_to(value: int) -> void:
 			await get_tree().process_frame
 			if not is_instance_valid(self):
 				return
-		t += step
 	_die.basis = final_basis
-	_die.position = Vector3(0.04, rest_y, 0.0)
-	_die.scale = Vector3.ONE
+	_die.position = slide
+	_die.scale = Vector3(scale, scale, scale)
+	_place_shadow(slide, rest_y)
 	face = clampi(value, 1, 6)
+	print("dice-roll face=", face, " bounces=", bounces, " tumble_turns=", turns)
 	if Session != null:
 		Session.pulse("settle")
 	if recording:
-		for _i in 10:
+		for _i in 8:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			_save_frame()
 	_spinning = false
 	queue_redraw()
+
+
+func _throw_position(t: float, contacts: Array[float], hop_h: Array[float], entry: Vector3, land: Vector3, slide: Vector3, rest_y: float) -> Vector3:
+	if t <= contacts[0]:
+		var u := clampf(t / contacts[0], 0.0, 1.0)
+		var arc := entry.lerp(land, u)
+		arc.y = lerpf(entry.y, rest_y, 1.0 - (1.0 - u) * (1.0 - u))
+		return arc
+	var end_t: float = contacts[contacts.size() - 1]
+	if t >= end_t:
+		var u := clampf((t - end_t) / 0.42, 0.0, 1.0)
+		var ease := u * u * (3.0 - 2.0 * u)
+		return land.lerp(slide, ease)
+	for i in range(contacts.size() - 1):
+		if t <= contacts[i + 1]:
+			var u := (t - contacts[i]) / (contacts[i + 1] - contacts[i])
+			var a := land.lerp(slide, float(i) / float(contacts.size()))
+			var b := land.lerp(slide, float(i + 1) / float(contacts.size()))
+			var pos := a.lerp(b, u)
+			pos.y = rest_y + hop_h[i] * 4.0 * u * (1.0 - u)
+			return pos
+	return slide
+
+
+func _place_shadow(pos: Vector3, rest_y: float) -> void:
+	if _shadow == null:
+		return
+	var height := maxf(pos.y - rest_y, 0.0)
+	var spread := 1.0 + height * 0.45
+	_shadow.position = Vector3(pos.x, 0.02, pos.z)
+	_shadow.scale = Vector3(spread, spread, 1.0)
+	var shade := _shadow.material_override as StandardMaterial3D
+	if shade != null:
+		shade.albedo_color = Color(0, 0, 0, clampf(0.5 - height * 0.22, 0.12, 0.5))
+
+
+func _soft_shadow_tex() -> Texture2D:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2(float(x) - 31.5, float(y) - 31.5).length() / 30.0
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			a = a * a
+			img.set_pixel(x, y, Color(1, 1, 1, a))
+	return ImageTexture.create_from_image(img)
 
 
 func _thud() -> void:
@@ -255,7 +305,7 @@ func _thud() -> void:
 
 
 func _save_frame() -> void:
-	var img := _vp.get_texture().get_image()
+	var img := get_tree().root.get_viewport().get_texture().get_image()
 	if img == null:
 		return
 	var dir := "/tmp/dieframes"
