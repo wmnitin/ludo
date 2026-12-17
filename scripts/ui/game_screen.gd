@@ -268,8 +268,10 @@ func _layout() -> void:
 	board.position = Vector2.ZERO
 	board.size = vp
 	var felt := board.felt_rect()
-	dice.size = felt.size
-	dice.position = felt.position
+	# Extra room above the felt so a hop lifts the die clear of the rim. The bottom stays on the tray.
+	var extra := felt.size.y * 0.7
+	dice.size = Vector2(felt.size.x, felt.size.y + extra)
+	dice.position = Vector2(felt.position.x, felt.position.y - extra)
 	var hint: Control = get_node("Hint")
 	var hint_y := board.tray_bottom() + 18.0
 	hint.position = Vector2(left, hint_y)
@@ -475,6 +477,24 @@ func _ack_pass() -> void:
 	_turn(_gen)
 
 
+## Used by the dice clip so the banner and the glowing home match the colour that is rolling.
+func present_turn(color_i: int) -> void:
+	if state == null:
+		return
+	for i in state.players.size():
+		if int(state.players[i].color) == color_i:
+			state.current = i
+			break
+	var seat: MatchState.Seat = state.current_seat()
+	_banner("%s's turn — tap the dice" % _color_name(seat), _die_color(seat.color))
+	board.glow_color = seat.color
+	dice.set_turn_color(_die_color(seat.color))
+	for i in 4:
+		var tag := get_node_or_null("Tag%d" % i) as Control
+		if tag != null:
+			tag.queue_redraw()
+
+
 func _do_roll(gen: int) -> void:
 	_awaiting_roll = false
 	dice.armed = false
@@ -486,6 +506,9 @@ func _do_roll(gen: int) -> void:
 		return
 	Session.save_match(state)
 	_refresh()
+	var rolling: MatchState.Seat = state.players[roller]
+	_banner("%s's turn" % _color_name(rolling), _die_color(rolling.color))
+	board.glow_color = rolling.color
 	await dice.animate_to(int(info.roll))
 	if not is_instance_valid(self) or gen != _gen:
 		return

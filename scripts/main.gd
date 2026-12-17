@@ -196,14 +196,11 @@ func _dice_clip() -> void:
 	var live := screen as GameScreen
 	live.dice.record_clip = true
 	live.dice._frame_i = 0
-	live.dice.set_turn_color(Color("cc2b23"))
-	await live.dice.animate_to(6)
-	live.dice.set_turn_color(Color("2b913d"))
-	await live.dice.animate_to(3)
-	live.dice.set_turn_color(Color("f2b719"))
-	await live.dice.animate_to(5)
-	live.dice.set_turn_color(Color("2860c6"))
-	await live.dice.animate_to(2)
+	# Seeds chosen for a long slide, a clear first hop, and a path that stays inside the tray.
+	var rolls := [[0, 6, 670], [1, 3, 759], [2, 5, 26], [3, 2, 683]]
+	for spec in rolls:
+		live.present_turn(int(spec[0]))
+		await live.dice.animate_to(int(spec[1]), int(spec[2]))
 	get_tree().quit()
 
 

@@ -15,6 +15,8 @@ var record_clip := true
 var turn_color := Color("cc2b23")
 var _spinning := false
 var _die: Node3D
+var _spin: Node3D
+var _pivot: Node3D
 var _shadow: MeshInstance3D
 var _pip_mat: StandardMaterial3D
 var _vp: SubViewport
@@ -31,17 +33,17 @@ func _ready() -> void:
 	box.stretch = true
 	add_child(box)
 	_vp = SubViewport.new()
-	_vp.transparent_bg = false
+	_vp.transparent_bg = true
 	_vp.own_world_3d = true
 	_vp.handle_input_locally = false
 	_vp.gui_disable_input = true
-	_vp.size = Vector2i(640, 360)
+	_vp.size = Vector2i(640, 520)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	box.add_child(_vp)
 	var env := WorldEnvironment.new()
 	var world := Environment.new()
 	world.background_mode = Environment.BG_COLOR
-	world.background_color = Color(0.286, 0.408, 0.298)
+	world.background_color = Color(0, 0, 0, 0)
 	world.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.ambient_light_color = Color(0.95, 0.92, 0.84)
 	world.ambient_light_energy = 0.55
@@ -57,7 +59,9 @@ func _ready() -> void:
 	fill.light_color = Color(0.8, 0.88, 1)
 	_vp.add_child(fill)
 	var cam := Camera3D.new()
-	cam.fov = 20
+	cam.fov = 30
+	# Shift the subject down so the felt sits in the lower part of the taller view and hops rise above the rim.
+	cam.v_offset = 0.55
 	_vp.add_child(cam)
 	cam.look_at_from_position(Vector3(0.08, 2.8, 1.4), Vector3(0, 0.28, 0))
 	_shadow = MeshInstance3D.new()
@@ -71,13 +75,18 @@ func _ready() -> void:
 	shade.albedo_texture = _soft_shadow_tex()
 	shade.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	_shadow.material_override = shade
-	_shadow.rotation_degrees = Vector3(-90, 0, 0)
+	_shadow.rotation = Vector3(-PI * 0.5, 0, 0)
 	_shadow.position = Vector3(0.05, 0.02, 0)
 	_vp.add_child(_shadow)
 	_die = Node3D.new()
 	_vp.add_child(_die)
+	_spin = Node3D.new()
+	_die.add_child(_spin)
+	_pivot = Node3D.new()
+	_spin.add_child(_pivot)
 	_build_die()
 	_apply_face(1)
+	resized.connect(_sync_viewport)
 
 
 func show_face(value: int) -> void:
@@ -108,7 +117,7 @@ func _build_die() -> void:
 	if packed == null:
 		packed = load("res://assets/dice/die.glb")
 	var inst := packed.instantiate()
-	_die.add_child(inst)
+	_pivot.add_child(inst)
 	var meshes: Array[MeshInstance3D] = []
 	if inst is MeshInstance3D:
 		meshes.append(inst)
@@ -153,9 +162,11 @@ func _align_up(normal: Vector3) -> Basis:
 func _apply_face(value: int) -> void:
 	face = clampi(value, 1, 6)
 	if _die != null:
-		_die.basis = _basis_for(face)
+		_die.basis = Basis.IDENTITY
 		_die.position = Vector3(0.02, 0.36, 0.0)
-		_die.scale = Vector3(0.46, 0.46, 0.46)
+		_die.scale = Vector3(0.5, 0.5, 0.5)
+		_spin.basis = Basis.IDENTITY
+		_pivot.basis = _remap_basis_idle(face)
 
 
 func _process(delta: float) -> void:
@@ -184,31 +195,36 @@ func _tap(event: InputEvent) -> bool:
 	return event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT
 
 
-func animate_to(value: int) -> void:
+func animate_to(value: int, prefer_seed: int = -1) -> void:
 	_spinning = true
 	armed = false
 	queue_redraw()
 	if Session != null and Session.audio != null:
 		Session.audio.play("roll")
 	var recording := record_clip and ("--review" in OS.get_cmdline_user_args() or "--dice" in OS.get_cmdline_user_args())
-	var take := _pick_take()
+	var take := _pick_take(prefer_seed)
 	var frames: Array = take["frames"]
+	var quats := _continuous_quats(frames)
 	var bounce_at: Array = take["bounces"]
 	var settle_at := int(take.get("settle", frames.size() - 1))
 	var fps := float(_takes.get("fps", 60))
-	var scale := float(_takes.get("scale", 0.46))
-	var pre := _face_pre_rotation(frames, value)
+	var scale := 0.5
+	# Constant local offset for the whole take. Set before the first frame and never changed.
+	var remap := _remap_basis(frames, value)
+	_pivot.basis = remap
 	var next_bounce := 0
 	var settled := false
 	var t := 0.0
 	var duration := float(frames.size() - 1) / fps
-	_die.scale = Vector3(scale, scale, scale)
+	var faces := PackedInt32Array()
 	while t < duration - 0.0001:
 		var step := 1.0 / 30.0 if recording else clampf(get_process_delta_time(), 0.001, 0.05)
 		var prev := t
 		t = minf(t + step, duration)
 		var sample := t * fps
-		_apply_sample(frames, sample, pre, scale)
+		_apply_sample(frames, quats, sample, scale)
+		var shown := _top_face(_spin.basis * _pivot.basis)
+		faces.append(shown)
 		var frame_now := int(sample)
 		while next_bounce < bounce_at.size() and int(bounce_at[next_bounce]) <= frame_now:
 			_thud()
@@ -225,12 +241,23 @@ func animate_to(value: int) -> void:
 			await get_tree().process_frame
 			if not is_instance_valid(self):
 				return
-	_apply_sample(frames, float(frames.size() - 1), pre, scale)
+	_apply_sample(frames, quats, float(frames.size() - 1), scale)
+	var tail := ""
+	var start := maxi(faces.size() - 10, 0)
+	for i in range(start, faces.size()):
+		tail += str(faces[i])
+		if i < faces.size() - 1:
+			tail += ","
 	face = clampi(value, 1, 6)
-	print("dice-roll face=", face, " bounces=", bounce_at.size(), " tumble_turns=", take.get("turns", 0), " seconds=", snapped(duration, 0.01), " travel=", take.get("travel", 0))
+	var xs: Array = take.get("frames", [])
+	var x0 := float(xs[0][0])
+	var x1 := x0
+	for sample in xs:
+		x0 = minf(x0, float(sample[0]))
+		x1 = maxf(x1, float(sample[0]))
+	print("dice-roll face=", face, " seed=", take.get("seed", -1), " bounces=", bounce_at.size(), " tumble_turns=", take.get("turns", 0), " seconds=", snapped(duration, 0.01), " x-travel=", snapped(x1 - x0, 0.01), " last-faces=", tail)
 	if recording:
-		# A short rest on the settled face so the next throw reads as a new roll.
-		for _i in 12:
+		for _i in 10:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			_save_frame()
@@ -238,10 +265,33 @@ func animate_to(value: int) -> void:
 	queue_redraw()
 
 
-func _pick_take() -> Dictionary:
+func _pick_take(prefer_seed: int) -> Dictionary:
 	_ensure_takes()
 	var bank: Array = _takes["takes"]
-	return bank[randi() % bank.size()]
+	if prefer_seed >= 0:
+		for take in bank:
+			if int(take.get("seed", -1)) == prefer_seed:
+				return take
+	# Prefer throws that cross the tray and open with a real hop.
+	var good: Array = []
+	for take in bank:
+		var span := _x_span(take)
+		var peaks: Array = take.get("peaks", [])
+		if span >= 0.8 and not peaks.is_empty() and float(peaks[0]) >= 0.15 and float(take.get("turns", 0)) <= 5.5:
+			good.append(take)
+	if good.is_empty():
+		return bank[randi() % bank.size()]
+	return good[randi() % good.size()]
+
+
+func _x_span(take: Dictionary) -> float:
+	var frames: Array = take["frames"]
+	var lo := float(frames[0][0])
+	var hi := lo
+	for sample in frames:
+		lo = minf(lo, float(sample[0]))
+		hi = maxf(hi, float(sample[0]))
+	return hi - lo
 
 
 func _ensure_takes() -> void:
@@ -256,39 +306,104 @@ func _ensure_takes() -> void:
 	_takes = parsed if parsed is Dictionary else {}
 
 
-func _face_pre_rotation(frames: Array, value: int) -> Basis:
+func _remap_basis_idle(value: int) -> Basis:
+	return _basis_for(value)
+
+
+## Local rotation, constant for every frame, that makes the take's final up-face the rolled value.
+func _remap_basis(frames: Array, value: int) -> Basis:
 	var last: Array = frames[frames.size() - 1]
-	var end_basis := Basis(Quaternion(float(last[3]), float(last[4]), float(last[5]), float(last[6])))
-	return end_basis.inverse() * _basis_for(value)
+	var end_basis := Basis(Quaternion(float(last[3]), float(last[4]), float(last[5]), float(last[6]))).orthonormalized()
+	var local_up := (end_basis.inverse() * Vector3.UP).normalized()
+	var want := _face_normal(value)
+	if want.dot(local_up) > 0.999:
+		return Basis.IDENTITY
+	if want.dot(local_up) < -0.999:
+		var axis := want.cross(Vector3.RIGHT)
+		if axis.length() < 0.001:
+			axis = Vector3.FORWARD
+		return Basis(axis.normalized(), PI)
+	return Basis(Quaternion(want, local_up))
 
 
-func _apply_sample(frames: Array, sample: float, pre: Basis, scale: float) -> void:
+func _face_normal(value: int) -> Vector3:
+	match clampi(value, 1, 6):
+		1:
+			return Vector3.UP
+		6:
+			return Vector3.DOWN
+		2:
+			return Vector3.RIGHT
+		5:
+			return Vector3.LEFT
+		3:
+			return Vector3.FORWARD
+		_:
+			return Vector3.BACK
+
+
+func _continuous_quats(frames: Array) -> Array:
+	var out: Array = []
+	var prev := Quaternion.IDENTITY
+	for i in frames.size():
+		var sample: Array = frames[i]
+		var q := Quaternion(float(sample[3]), float(sample[4]), float(sample[5]), float(sample[6])).normalized()
+		if i > 0 and prev.dot(q) < 0.0:
+			q = Quaternion(-q.x, -q.y, -q.z, -q.w)
+		out.append(q)
+		prev = q
+	return out
+
+
+func _apply_sample(frames: Array, quats: Array, sample: float, scale: float) -> void:
 	var i := clampi(int(sample), 0, frames.size() - 1)
 	var j := mini(i + 1, frames.size() - 1)
 	var u := clampf(sample - float(i), 0.0, 1.0)
 	var a: Array = frames[i]
 	var b: Array = frames[j]
-	var pos := Vector3(float(a[0]), float(a[1]), float(a[2])).lerp(Vector3(float(b[0]), float(b[1]), float(b[2])), u)
-	# The baked hop is taller than the close-up tray. Keep the bounce shape, scaled so the die stays inside the felt.
-	pos.y = 0.36 + (pos.y - 0.36) * 0.34
-	var qa := Quaternion(float(a[3]), float(a[4]), float(a[5]), float(a[6]))
-	var qb := Quaternion(float(b[3]), float(b[4]), float(b[5]), float(b[6]))
+	var baked := Vector3(float(a[0]), float(a[1]), float(a[2])).lerp(Vector3(float(b[0]), float(b[1]), float(b[2])), u)
+	var lift := maxf(baked.y - 0.36, 0.0)
+	# Keep a full-size hop. Only the very tallest throws are capped so they stay in the taller view.
+	# Keep the whole die inside the felt. Half the mesh is about 0.24 at this scale.
+	var pos := Vector3(clampf(baked.x, -0.42, 0.42), 0.36 + minf(lift, 0.7), clampf(baked.z, -0.06, 0.06))
+	var qa: Quaternion = quats[i]
+	var qb: Quaternion = quats[j]
 	_die.position = pos
-	_die.basis = Basis(qa.slerp(qb, u)) * pre
+	_die.basis = Basis.IDENTITY
 	_die.scale = Vector3(scale, scale, scale)
-	_place_shadow(pos, 0.36)
+	_spin.basis = Basis(qa.slerp(qb, u))
+	_place_shadow(pos.x, pos.z, lift)
 
 
-func _place_shadow(pos: Vector3, rest_y: float) -> void:
+func _top_face(world_basis: Basis) -> int:
+	var best := 1
+	var best_d := -2.0
+	for value in [1, 2, 3, 4, 5, 6]:
+		var d := (world_basis * _face_normal(value)).dot(Vector3.UP)
+		if d > best_d:
+			best_d = d
+			best = value
+	return best
+
+
+func _place_shadow(x: float, z: float, height: float) -> void:
 	if _shadow == null:
 		return
-	var height := maxf(pos.y - rest_y, 0.0)
-	var spread := 1.0 + height * 0.45
-	_shadow.position = Vector3(pos.x, 0.02, pos.z)
-	_shadow.scale = Vector3(spread, spread, 1.0)
+	# Flat on the felt. Rotation is rewritten every frame so it cannot tilt with the die.
+	var spread := 0.72 + height * 0.85
+	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
+	flat = flat.scaled(Vector3(spread, spread * 0.72, 1.0))
+	_shadow.transform = Transform3D(flat, Vector3(x, 0.015, z))
 	var shade := _shadow.material_override as StandardMaterial3D
 	if shade != null:
-		shade.albedo_color = Color(0, 0, 0, clampf(0.5 - height * 0.22, 0.12, 0.5))
+		shade.albedo_color = Color(0, 0, 0, clampf(0.5 - height * 0.55, 0.05, 0.5))
+
+
+func _sync_viewport() -> void:
+	if _vp == null or size.y < 8.0:
+		return
+	var h := int(clampf(640.0 * size.y / size.x, 64.0, 900.0))
+	_vp.size = Vector2i(640, h)
 
 
 func _soft_shadow_tex() -> Texture2D:
