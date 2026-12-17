@@ -13,6 +13,10 @@ func _ready() -> void:
 		_review()
 	elif "--shots" in OS.get_cmdline_user_args():
 		_shots()
+	elif "--v126" in OS.get_cmdline_user_args():
+		_v126()
+	elif "--fonts" in OS.get_cmdline_user_args():
+		_font_preview()
 	else:
 		show_menu()
 
@@ -165,14 +169,13 @@ func _review() -> void:
 	_snap_abs(out + "/review-star.png")
 	var board_game := screen as GameScreen
 	board_game.dice.visible = false
-	board_game._reaction.play("cut", 0, 3)
-	await get_tree().create_timer(0.7).timeout
+	board_game._reaction.show_at("devil", board_game.board.base_center(0) + Vector2(0, -80))
+	board_game._reaction.show_at("cry", board_game.board.base_center(3) + Vector2(0, -80))
+	await get_tree().create_timer(0.25).timeout
 	_snap_abs(out + "/review-cut.png")
-	board_game._reaction.skip()
-	board_game._reaction.play("dance", 1)
-	await get_tree().create_timer(0.55).timeout
+	board_game._reaction.show_at("star", board_game.board.base_center(1) + Vector2(0, -80))
+	await get_tree().create_timer(0.2).timeout
 	_snap_abs(out + "/review-dance.png")
-	board_game._reaction.skip()
 	board_game.dice.visible = true
 	board_game._open_pause()
 	await _settle()
@@ -393,3 +396,11 @@ func _demo_win() -> MatchState:
 func _set_progress(state: MatchState, seat_i: int, values: Array) -> void:
 	for i in 4:
 		state.players[seat_i].progress[i] = int(values[i])
+
+
+func _v126() -> void:
+	get_tree().quit()
+
+
+func _font_preview() -> void:
+	get_tree().quit()

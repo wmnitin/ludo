@@ -113,6 +113,7 @@ func _build() -> void:
 	hint.name = "Hint"
 	hint.text = "Tap the dice to roll"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_font_size_override("font_size", 32)
 	hint.add_theme_color_override("font_color", Color(0.98, 0.95, 0.90))
 	hint.add_theme_color_override("font_outline_color", Color(0.22, 0.12, 0.06))
@@ -173,6 +174,7 @@ func _build_overlay(node_name: String, title: String, button_text: String, actio
 	heading.name = "Heading"
 	heading.text = title
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 48)
 	if Session.theme != null:
 		heading.add_theme_color_override("font_color", Session.theme.ink)
@@ -180,6 +182,7 @@ func _build_overlay(node_name: String, title: String, button_text: String, actio
 	var detail := Label.new()
 	detail.name = "Detail"
 	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	detail.add_theme_font_size_override("font_size", 32)
 	if Session.theme != null:
 		detail.add_theme_color_override("font_color", Session.theme.walnut_dark)
@@ -284,9 +287,8 @@ func _layout() -> void:
 	hint.add_theme_color_override("font_outline_color", Color(0.22, 0.12, 0.06))
 	hint.add_theme_constant_override("outline_size", 8)
 	var react_w := vp.x * 0.46
-	_reaction.size = Vector2(react_w, react_w * 0.62)
-	var mid := board.corner("tl").lerp(board.corner("br"), 0.5)
-	_reaction.position = mid - _reaction.size * 0.5
+	_reaction.position = Vector2.ZERO
+	_reaction.size = vp
 	var undo: Control = get_node("Undo")
 	undo.size = Vector2(touch * 2.2, touch * 0.85)
 	undo.position = Vector2(felt.position.x, felt.position.y - undo.size.y - 8.0)
@@ -358,8 +360,8 @@ func _layout_tags(_touch: float) -> void:
 	var font_size := int(clampf(15.0 * dp, 20, 32))
 	var text_w := font.get_string_size("Yellow", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var w := text_w + 36.0 * dp
-	# One gap, top and bottom. Short enough that the pointer clears the frame and the tag clears the tray.
-	var gap := 7.0 * dp
+	# 24 px at 1080 wide, from the outermost frame pixel (front face and drop shadow), mirrored.
+	var gap := 24.0 * get_viewport_rect().size.x / 1080.0
 	var above := board.frame_y(true) - gap - h
 	var below := board.frame_y(false) + gap
 	for i in 4:
@@ -368,6 +370,7 @@ func _layout_tags(_touch: float) -> void:
 		var y := above if i <= 1 else below
 		tag.position = Vector2(center_x - w * 0.5, y)
 		tag.size = Vector2(w, h)
+		tag.visible = _color_active(i)
 		tag.queue_redraw()
 
 
@@ -393,16 +396,15 @@ func _paint_tag(i: int) -> void:
 	else:
 		tag.draw_colored_polygon(WoodDraw.rounded(pill, radius), Color(0.22, 0.13, 0.08, 0.92))
 	var dot_r := tag.size.y * 0.16
+	var text_gap := tag.size.y * 0.16
 	var text_w := font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-	var text_x := (tag.size.x - text_w) * 0.5
-	if not on:
-		var content_w := dot_r * 2.0 + tag.size.y * 0.18 + text_w
-		var x := (tag.size.x - content_w) * 0.5
-		tag.draw_circle(Vector2(x + dot_r, tag.size.y * 0.5), dot_r, col)
-		text_x = x + dot_r * 2.0 + tag.size.y * 0.18
-	var ascent := font.get_ascent(font_size)
-	var text_h := font.get_height(font_size)
-	var baseline := (tag.size.y - text_h) * 0.5 + ascent
+	var group_w := dot_r * 2.0 + text_gap + text_w
+	var group_x := (tag.size.x - group_w) * 0.5
+	var mid_y := tag.size.y * 0.5
+	var dot_col := Color(0.99, 0.97, 0.94) if on else col
+	tag.draw_circle(Vector2(group_x + dot_r, mid_y), dot_r, dot_col)
+	var baseline := WoodDraw.baseline(font, font_size, Rect2(Vector2.ZERO, tag.size))
+	var text_x := group_x + dot_r * 2.0 + text_gap
 	var ink := Color(0.28, 0.14, 0.05) if on and i == 2 else Color(0.98, 0.96, 0.92)
 	tag.draw_string(font, Vector2(text_x, baseline), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
 
@@ -509,7 +511,9 @@ func _do_roll(gen: int) -> void:
 		return
 	Session.save_match(state)
 	_refresh()
+	# roll() may already have handed the turn on. The tumble still belongs to the roller.
 	var rolling: MatchState.Seat = state.players[roller]
+	dice.set_turn_color(_die_color(rolling.color))
 	_banner("%s's turn" % _color_name(rolling), _die_color(rolling.color))
 	board.glow_color = rolling.color
 	await dice.animate_to(int(info.roll))
@@ -517,6 +521,9 @@ func _do_roll(gen: int) -> void:
 		return
 	_buzz(12)
 	var seat: MatchState.Seat = state.players[roller]
+	if int(info.roll) == 6:
+		_bubble("dice", _above(board.base_center(rolling.color), board.cell_size * 1.6))
+		Session.pulse("bonus")
 	if bool(info.forfeit):
 		_banner("Three sixes — turn passed", Color("c4553a"))
 		await _pause(1.0, gen)
@@ -639,19 +646,27 @@ func _animate(move: Dictionary, gen: int) -> void:
 			Session.audio.play("capture")
 		await _glide(victim, from_victim, back, 0.34, board.cell_size * 0.85)
 	if result.captures.size() > 0:
-		var victim_color := int(state.players[int(result.captures[0].seat)].color)
-		await _react("cut", seat.color, victim_color)
-	elif bool(result.get("player_finished", false)):
-		await _react("win", seat.color)
+		var victim_seat := int(result.captures[0].seat)
+		var victim_token := int(result.captures[0].token)
+		_bubble("devil", _above_pawn(pawn))
+		var victim := board.pawn(victim_seat, victim_token)
+		_bubble("cry", _above_pawn(victim))
+		_play_react_sound("cut")
+	if bool(result.get("player_finished", false)):
+		_bubble("trophy", _above_pawn(pawn))
+		_play_react_sound("win")
 	elif bool(result.reached_home):
 		Session.pulse("home")
-		await _react("dance", seat.color)
+		_bubble("home", _above_pawn(pawn))
+		_play_react_sound("home")
 	elif from_p < 0:
 		Session.pulse("hop")
-		await _react("hop", seat.color)
-	elif int(move.to) <= BoardGeometry.LAST_TRACK and BoardGeometry.is_safe(BoardGeometry.global_index(seat.color, int(move.to)), state.rules.safe_starts, state.rules.safe_stars):
+		_bubble("rocket", _above_pawn(pawn))
+		_play_react_sound("hop")
+	elif int(move.to) <= BoardGeometry.LAST_TRACK and BoardGeometry.is_star(BoardGeometry.global_index(seat.color, int(move.to))):
 		Session.pulse("safe")
-		await _react("safe", seat.color)
+		_bubble("star", _above_pawn(pawn))
+		_play_react_sound("safe")
 	elif rolled == 6 and bool(result.bonus) and Session.audio != null:
 		Session.audio.play("bonus")
 	if bool(result.bonus) or result.captures.size() > 0:
@@ -858,28 +873,50 @@ func _same_outcome(moves: Array) -> bool:
 	return true
 
 
-func _react(kind: String, color_i: int, other_i: int = -1) -> void:
+func _color_active(color_i: int) -> bool:
+	if state == null:
+		return true
+	for seat in state.players:
+		if int(seat.color) == color_i:
+			return seat.active
+	return true
+
+
+func _bubble(kind: String, at: Vector2) -> void:
 	if not bool(Session.settings.get("emoji", true)) or _reaction == null:
 		return
-	dice.visible = false
-	if Session.audio != null:
-		if kind == "cut":
+	_reaction.show_at(kind, at)
+
+
+func _above_pawn(pawn: Control) -> Vector2:
+	if pawn is PawnToken:
+		var token := pawn as PawnToken
+		return token.anchor_point() + Vector2(0, -token.size.y * 0.92)
+	return pawn.position
+
+
+func _above(at: Vector2, lift: float) -> Vector2:
+	return at + Vector2(0, -lift)
+
+
+func _play_react_sound(kind: String) -> void:
+	if Session.audio == null:
+		return
+	match kind:
+		"cut":
 			Session.audio.play("slap")
 			Session.audio.play("capture")
-		elif kind == "win":
+			Session.pulse("slap")
+		"win":
 			Session.audio.play("win")
-		elif kind == "dance":
+		"home":
 			Session.audio.play("home")
-		elif kind == "safe":
+		"safe":
 			Session.audio.play("safe")
-		elif kind == "hop":
+		"hop":
 			Session.audio.play("hop")
-		else:
+		_:
 			Session.audio.play("bonus")
-	if kind == "cut":
-		Session.pulse("slap")
-	await _reaction.play(kind, color_i, other_i)
-	dice.visible = true
 
 
 func _undo_move() -> void:

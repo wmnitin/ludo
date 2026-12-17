@@ -41,7 +41,7 @@ func _draw() -> void:
 			WoodDraw.fill(self, rect, rect.size.y * 0.5, theme.cream)
 		var text := labels[i]
 		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		var baseline := rect.position.y + (rect.size.y + font.get_ascent(font_size) + font.get_descent(font_size)) * 0.5
+		var baseline := WoodDraw.baseline(font, font_size, rect)
 		var pos := Vector2(rect.position.x + (rect.size.x - text_size.x) * 0.5, baseline)
 		if on:
 			draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.ink)

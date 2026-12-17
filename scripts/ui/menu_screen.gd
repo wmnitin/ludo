@@ -123,7 +123,7 @@ func _draw_plaque() -> void:
 	var font_size := maxi(int(plaque.size.y * 0.46), 36)
 	var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var x := (plaque.size.x - text_size.x) * 0.5
-	var baseline := plaque.size.y * 0.68
+	var baseline := WoodDraw.baseline(font, font_size, Rect2(Vector2.ZERO, plaque.size))
 	WoodDraw.carved(plaque, font, Vector2(x, baseline), title, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	if theme.pawn_textures.size() >= 4:
 		var pawn := Vector2(plaque.size.y * 0.34, plaque.size.y * 0.62)

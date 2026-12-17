@@ -92,7 +92,19 @@ func show_face(value: int) -> void:
 	_apply_face(value)
 
 
+## Colour may change once, when the turn is handed over. A roll that has already
+## started keeps the roller’s pips until the tumble ends.
+static func color_change_allowed(spinning: bool) -> bool:
+	return not spinning
+
+
 func set_turn_color(color: Color) -> void:
+	if not color_change_allowed(_spinning):
+		if not color.is_equal_approx(turn_color):
+			push_warning("Dice pip colour ignored during a roll (%s)" % color)
+		return
+	if color.is_equal_approx(turn_color):
+		return
 	turn_color = color
 	if _pip_mat != null:
 		_pip_mat.albedo_color = color

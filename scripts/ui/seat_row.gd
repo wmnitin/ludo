@@ -58,11 +58,12 @@ func _draw() -> void:
 	WoodDraw.panel(self, Rect2(Vector2.ZERO, size), 22, theme, false)
 	var pawn_rect := Rect2(12, 6, size.y * 0.42, size.y - 12)
 	if theme.pawn_textures.size() > seat_index and theme.pawn_textures[seat_index] != null:
-		draw_texture_rect(theme.pawn_textures[seat_index], pawn_rect, false)
+		var tint := Color("f2b719") if seat_index == 2 else Color.WHITE
+		draw_texture_rect(theme.pawn_textures[seat_index], pawn_rect, false, tint)
 	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.22, 24, 34))
 	var name_col := _name_column()
-	var name_baseline := (size.y + font.get_ascent(name_size) + font.get_descent(name_size)) * 0.5
+	var name_baseline := WoodDraw.baseline(font, name_size, Rect2(Vector2.ZERO, size))
 	var fitted := _ellipsis(font, player_name, name_size, name_col.size.x - 8.0)
 	WoodDraw.carved(self, font, Vector2(name_col.position.x, name_baseline), fitted, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	var seg := _segment_rect()
@@ -77,7 +78,7 @@ func _draw() -> void:
 			WoodDraw.fill(self, piece, piece.size.y * 0.5, theme.cream)
 		var text := _MODES[i]
 		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		var baseline := piece.position.y + (piece.size.y + font.get_ascent(font_size) + font.get_descent(font_size)) * 0.5
+		var baseline := WoodDraw.baseline(font, font_size, piece)
 		var pos := Vector2(piece.position.x + (piece.size.x - text_size.x) * 0.5, baseline)
 		if on:
 			draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, theme.ink)
@@ -99,11 +100,12 @@ func _segment_font_size(seg: Rect2) -> int:
 	var font_size := int(clampf(seg.size.y * 0.46, 20, 32))
 	if font == null:
 		return font_size
-	while font_size > 18:
-		var used := 0.0
+	var piece_w := (seg.size.x - 8.0 - 12.0) / 3.0
+	while font_size > 16:
+		var widest := 0.0
 		for text in _MODES:
-			used += font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 36.0
-		if used <= seg.size.x - 8.0:
+			widest = maxf(widest, font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		if widest <= piece_w - 16.0:
 			return font_size
 		font_size -= 1
 	return font_size
@@ -111,23 +113,10 @@ func _segment_font_size(seg: Rect2) -> int:
 
 func _segment_pieces() -> Array[Rect2]:
 	var seg := _segment_rect()
-	var font := Session.ui_font()
-	var font_size := _segment_font_size(seg)
-	var widths: Array[float] = []
-	var used := 0.0
-	for text in _MODES:
-		var w := 80.0
-		if font != null:
-			w = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x + 36.0
-		widths.append(w)
-		used += w
-	var scale := 1.0
-	if used > seg.size.x - 8.0:
-		scale = (seg.size.x - 8.0) / used
+	var gap := 6.0
+	var inner := Rect2(seg.position.x + 4.0, seg.position.y + 4.0, seg.size.x - 8.0, seg.size.y - 8.0)
+	var piece_w := (inner.size.x - gap * 2.0) / 3.0
 	var pieces: Array[Rect2] = []
-	var x := seg.position.x + 4.0
 	for i in 3:
-		var piece_w := widths[i] * scale
-		pieces.append(Rect2(x, seg.position.y + 4.0, piece_w, seg.size.y - 8.0))
-		x += piece_w
+		pieces.append(Rect2(inner.position.x + float(i) * (piece_w + gap), inner.position.y, piece_w, inner.size.y))
 	return pieces

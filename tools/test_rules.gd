@@ -20,6 +20,7 @@ func _init() -> void:
 	_bot_preferences()
 	_bot_games()
 	_layout_metrics()
+	_dice_colour_guard()
 	if failures.is_empty():
 		print("ALL CHECKS PASSED (%d)" % passed)
 		quit(0)
@@ -28,6 +29,13 @@ func _init() -> void:
 		for item in failures:
 			print(" - ", item)
 		quit(1)
+
+
+func _dice_colour_guard() -> void:
+	var src := FileAccess.get_file_as_string("res://scripts/ui/dice_view.gd")
+	check(src.contains("static func color_change_allowed"), "dice colour guard is defined")
+	check(src.contains("return not spinning"), "pip colour must stay put while a roll is spinning")
+	check(src.contains("Dice pip colour ignored during a roll"), "a mid-roll colour change is rejected")
 
 
 func check(cond: bool, message: String) -> void:

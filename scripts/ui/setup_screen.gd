@@ -65,9 +65,11 @@ func _build() -> void:
 	leave_label.name = "LeaveLabel"
 	leave_label.text = "Leave base"
 	leave_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	if Session.theme != null:
-		leave_label.add_theme_color_override("font_color", Session.theme.ink)
-	leave_label.add_theme_font_size_override("font_size", 32)
+	leave_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	leave_label.add_theme_font_size_override("font_size", 34)
+	leave_label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
+	leave_label.add_theme_color_override("font_outline_color", Color(0.28, 0.14, 0.07))
+	leave_label.add_theme_constant_override("outline_size", 8)
 	add_child(leave_label)
 	_leave_bar = SegmentBar.new()
 	_leave_bar.name = "Leave"
@@ -88,9 +90,9 @@ func _build() -> void:
 	start.pressed.connect(_on_start)
 	add_child(start)
 	Session.apply_font(self)
-	leave_label.add_theme_constant_override("outline_size", 0)
-	if Session.theme != null:
-		leave_label.add_theme_color_override("font_color", Session.theme.ink)
+	leave_label.add_theme_constant_override("outline_size", 8)
+	leave_label.add_theme_color_override("font_color", Color(0.98, 0.96, 0.92))
+	leave_label.add_theme_color_override("font_outline_color", Color(0.28, 0.14, 0.07))
 	_refresh_hint()
 
 
@@ -154,7 +156,7 @@ func _draw_title() -> void:
 	var text := "New Game"
 	var font_size := 64
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var pos := Vector2((title.size.x - text_size.x) * 0.5, title.size.y * 0.68)
+	var pos := Vector2((title.size.x - text_size.x) * 0.5, WoodDraw.baseline(font, font_size, Rect2(Vector2.ZERO, title.size)))
 	WoodDraw.carved(title, font, pos, text, font_size, Session.theme.text_cream, Color(Session.theme.walnut_deep, 0.95))
 
 

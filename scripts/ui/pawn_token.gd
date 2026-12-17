@@ -70,11 +70,10 @@ func _draw() -> void:
 		draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 	if selected:
 		var pulse := 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) / 160.0)
-		var head := Vector2(size.x * 0.5, size.y * 0.28)
-		var rad := size.x * 0.72
-		draw_circle(head, rad, Color(1.0, 0.82, 0.25, 0.28 * pulse))
-		draw_arc(head, rad, 0.0, TAU, 36, Color(1.0, 0.9, 0.4, 0.98), maxf(5.0, size.x * 0.14), true)
-		draw_arc(head, rad * 1.22, 0.0, TAU, 36, Color(1.0, 0.72, 0.16, 0.7 * pulse), maxf(3.0, size.x * 0.07), true)
+		var foot := anchor + Vector2(0, size.x * 0.04)
+		var rad := maxf(12.0, size.x * 0.55)
+		draw_arc(foot, rad, 0.0, TAU, 40, Color(1.0, 0.9, 0.4, 0.98), maxf(5.0, size.x * 0.12), true)
+		draw_arc(foot, rad * 1.16, 0.0, TAU, 40, Color(1.0, 0.72, 0.16, 0.65 * pulse), maxf(3.0, size.x * 0.06), true)
 	if Session != null and bool(Session.settings.get("colorblind", false)):
 		var mark := "RGBY"[clampi(seat_i, 0, 3)]
 		var font := Session.ui_font()
@@ -89,7 +88,7 @@ func _draw() -> void:
 		var label := str(stack_count)
 		var font_size := maxi(14, int(rad * 1.55))
 		var text_size := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		var baseline := badge + Vector2(-text_size.x * 0.5, font.get_ascent(font_size) * 0.35)
+		var baseline := Vector2(badge.x - text_size.x * 0.5, WoodDraw.baseline(font, font_size, Rect2(badge - Vector2(rad, rad), Vector2(rad * 2, rad * 2))))
 		draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color.WHITE)
 
 

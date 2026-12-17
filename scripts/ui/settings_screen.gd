@@ -50,7 +50,7 @@ func _build() -> void:
 		add_child(row)
 	var note := Label.new()
 	note.name = "Note"
-	note.text = "Rule changes apply to the next match.\nLudo 1.2.5  ·  ThinkPuff Games"
+	note.text = "Rule changes apply to the next match.\nLudo 1.2.6  ·  ThinkPuff Games"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.add_theme_font_size_override("font_size", 22)
@@ -96,7 +96,7 @@ func _draw_row(index: int) -> void:
 	var spec: Dictionary = _rows[index]
 	var font := Session.ui_font()
 	var label_size := 34
-	var baseline := (row.size.y + font.get_ascent(label_size) + font.get_descent(label_size)) * 0.5
+	var baseline := WoodDraw.baseline(font, label_size, Rect2(Vector2.ZERO, row.size))
 	WoodDraw.carved(row, font, Vector2(24, baseline), str(spec.label), label_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	var value := _value_text(spec)
 	var value_size := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, 32)

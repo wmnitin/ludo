@@ -41,7 +41,7 @@ func _draw() -> void:
 			var font := Session.ui_font()
 			var font_size := int(minf(size.y * 0.52, 40))
 			var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-			draw_string(font, center + Vector2(-text_size.x * 0.5, font.get_ascent(font_size) * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.98, 0.95, 0.88))
+			draw_string(font, Vector2(center.x - text_size.x * 0.5, WoodDraw.baseline(font, font_size, rect)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.98, 0.95, 0.88))
 		return
 	var radius := minf(size.y * 0.34, 40.0)
 	WoodDraw.panel(self, rect, radius, theme, button_pressed)
@@ -53,14 +53,14 @@ func _draw() -> void:
 	var font := Session.ui_font()
 	var font_size := int(clampf(size.y * 0.36, 28, 48)) if switch_on >= 0 else int(clampf(size.y * 0.36, 48, 66))
 	var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var pos := Vector2(28.0, (size.y + text_size.y * 0.72) * 0.5) if switch_on >= 0 else Vector2((size.x - text_size.x) * 0.5, (size.y + text_size.y * 0.72) * 0.5)
+	var pos := Vector2(28.0, WoodDraw.baseline(font, font_size, rect)) if switch_on >= 0 else Vector2((size.x - text_size.x) * 0.5, WoodDraw.baseline(font, font_size, rect))
 	if switch_on >= 0:
 		var on := switch_on == 1
 		var state_label := "ON" if on else "OFF"
 		var state_size := int(clampf(size.y * 0.32, 22, 34))
 		var state_w := font.get_string_size(state_label, HORIZONTAL_ALIGNMENT_LEFT, -1, state_size).x
 		var track := Rect2(size.x - 118.0, size.y * 0.26, 96.0, size.y * 0.48)
-		var state_pos := Vector2(track.position.x - state_w - 14.0, track.position.y + track.size.y * 0.72)
+		var state_pos := Vector2(track.position.x - state_w - 14.0, WoodDraw.baseline(font, state_size, Rect2(Vector2(track.position.x - state_w - 14.0, 0), Vector2(state_w, size.y))))
 		draw_string(font, state_pos, state_label, HORIZONTAL_ALIGNMENT_LEFT, -1, state_size, Color(0.16, 0.42, 0.22) if on else Color(0.45, 0.28, 0.16))
 		WoodDraw.fill(self, track, track.size.y * 0.5, Color(0.18, 0.48, 0.26) if on else Color(0.38, 0.26, 0.16))
 		var knob_x := track.end.x - track.size.y * 0.62 if on else track.position.x + track.size.y * 0.62

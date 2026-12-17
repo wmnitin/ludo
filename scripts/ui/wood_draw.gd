@@ -94,6 +94,13 @@ static func _wood(ci: CanvasItem, rect: Rect2, radius: float, tex: Texture2D) ->
 	ci.draw_polygon(pts, cols, uvs, tex)
 
 
+## Baseline that centres the em box. Godot 4.7 reports descent as a positive distance below the baseline.
+static func baseline(font: Font, font_size: int, rect: Rect2) -> float:
+	var ascent := font.get_ascent(font_size)
+	var descent := absf(font.get_descent(font_size))
+	return rect.position.y + rect.size.y * 0.5 + (ascent - descent) * 0.5
+
+
 static func carved(ci: CanvasItem, font: Font, pos: Vector2, text: String, font_size: int, fill: Color, shadow: Color) -> void:
 	if font_size < 8:
 		return

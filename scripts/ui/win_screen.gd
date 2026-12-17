@@ -155,11 +155,11 @@ func _draw_hero() -> void:
 			trophy_w = trophy_h * _crown_tex.get_width() / _crown_tex.get_height()
 			trophy_at = Vector2((hero.size.x - trophy_w) * 0.5, 10.0)
 		hero.draw_texture_rect(_crown_tex, Rect2(trophy_at, Vector2(trophy_w, trophy_h)), false)
-	var title_y := 18.0 + trophy_h + font_size * 0.9
-	var pos := Vector2((hero.size.x - text_size.x) * 0.5, title_y)
+	var title_band := Rect2(0, 12.0 + trophy_h, hero.size.x, font_size * 1.2)
+	var pos := Vector2((hero.size.x - text_size.x) * 0.5, WoodDraw.baseline(font, font_size, title_band))
 	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
 		var ph := minf(hero.size.y * 0.34, 160.0)
-		var pawn_at := Vector2(pos.x - ph * 0.62, title_y - ph * 0.82)
+		var pawn_at := Vector2(pos.x - ph * 0.62, pos.y - ph * 0.82)
 		hero.draw_circle(pawn_at + Vector2(ph * 0.22, ph * 0.7), ph * 0.28, Color(1.0, 0.82, 0.35, 0.35))
 		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(pawn_at, Vector2(ph * 0.48, ph)), false)
 	WoodDraw.carved(hero, font, pos, title, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
@@ -181,7 +181,7 @@ func _draw_places() -> void:
 		WoodDraw.panel(places, rect, minf(18.0, row_h * 0.35), theme, false)
 		var tag := "Computer" if seat.controller == "bot" else ""
 		var line := "%d    %s" % [place + 1, ["Red", "Green", "Yellow", "Blue"][clampi(seat.color, 0, 3)]]
-		var baseline := rect.position.y + (row_h + font.get_ascent(font_size) + font.get_descent(font_size)) * 0.5
+		var baseline := WoodDraw.baseline(font, font_size, rect)
 		WoodDraw.carved(places, font, Vector2(28, baseline), line, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 		if tag != "":
 			var tag_width := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size - 4).x

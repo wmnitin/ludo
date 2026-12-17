@@ -48,6 +48,7 @@ var _meta := {}
 var _map_origin := Vector2.ZERO
 var _map_scale := 1.0
 var glow_color := -1
+var _off_colors: Array[int] = []
 
 
 func _process(_delta: float) -> void:
@@ -155,8 +156,11 @@ func sync(state: MatchState, selectable: Dictionary) -> void:
 	_selectable = selectable
 	_layout_geometry()
 	var groups := {}
+	_off_colors.clear()
 	for seat_i in 4:
 		var seat: MatchState.Seat = state.players[seat_i]
+		if not seat.active:
+			_off_colors.append(int(seat.color))
 		for token_i in 4:
 			var token := pawn(seat_i, token_i)
 			token.tex = _pawn_tex[seat.color]
@@ -278,6 +282,7 @@ func _draw() -> void:
 	_layout_geometry()
 	if _table:
 		_paint_table()
+		_draw_off_bases()
 		_draw_turn_glow()
 	else:
 		var drop := Rect2(_board_rect.position + Vector2(0, _board_rect.size.y * 0.012), _board_rect.size)
@@ -300,15 +305,32 @@ func _paint_table() -> void:
 		draw_texture_rect_region(_board_tex, Rect2(span_x, y, span_w, h), Rect2(wood.position.x, wood.position.y, wood.size.x, src_h))
 		y += tile_h
 	draw_texture_rect(_board_tex, _board_rect, false)
-	# Slide the wood below the frame down with the tray. The opened band is the same wood, full width.
-	var src_y := 1304.0
+	# Cover the old tray, then draw the lower wood shifted down so the tags clear the frame shadow.
+	var src_y := 1348.0
+	var cover_wood := Rect2(0.0, 1362.0, 1080.0, 16.0)
+	var cover_tile := cover_wood.size.y * _map_scale
+	var cover_top := _map(Vector2(0.0, src_y)).y
+	var yy := cover_top
+	while yy < size.y - 0.5:
+		var hh := minf(cover_tile, size.y - yy)
+		var src_hh := hh / _map_scale
+		draw_texture_rect_region(_board_tex, Rect2(_board_rect.position.x, yy, _board_rect.size.x, hh), Rect2(cover_wood.position.x, cover_wood.position.y, cover_wood.size.x, src_hh))
+		yy += cover_tile
 	var src := Rect2(0.0, src_y, 1080.0, 1920.0 - src_y)
 	var dest := _map(Vector2(0.0, src_y + TRAY_SHIFT))
 	draw_texture_rect_region(_board_tex, Rect2(dest, src.size * _map_scale), src)
 
 
+func _draw_off_bases() -> void:
+	for color in _off_colors:
+		var box := _yard_box(color)
+		if box.size.x < 4.0:
+			continue
+		draw_colored_polygon(WoodDraw.rounded(box, 16), Color(0.46, 0.44, 0.41, 0.62))
+
+
 func _draw_turn_glow() -> void:
-	if glow_color < 0:
+	if glow_color < 0 or _off_colors.has(glow_color):
 		return
 	var box := _yard_box(glow_color)
 	if box.size.x < 4.0:
@@ -342,15 +364,9 @@ func _draw_turn_glow() -> void:
 func _draw_highlights() -> void:
 	if _hi == null or _highlight.is_empty():
 		return
-	var pulse := 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) / 160.0)
 	var font := Session.ui_font() if Session != null else ThemeDB.fallback_font
 	for cell in _highlight:
 		var center := _center_of(cell)
-		var ring := cell_size * 0.46
-		_hi.draw_circle(center, ring, Color(1.0, 0.78, 0.22, 0.22 * pulse))
-		_hi.draw_arc(center, ring, 0, TAU, 36, Color(1.0, 0.86, 0.28, 0.95), maxf(5.0, cell_size * 0.09), true)
-		_hi.draw_arc(center, ring * 1.16, 0, TAU, 36, Color(1.0, 0.72, 0.15, 0.55 * pulse), maxf(3.0, cell_size * 0.045), true)
-		_hi.draw_circle(center, cell_size * 0.1, Color(1, 0.9, 0.45, 0.85))
 		var key := "%d,%d" % [cell.x, cell.y]
 		if not _tags.has(key):
 			continue
@@ -361,19 +377,20 @@ func _draw_highlights() -> void:
 		var box := Rect2(center + Vector2(-text_size.x * 0.5 - pad.x, -cell_size * 0.95), text_size + pad * 2.0)
 		var bg := Color(0.55, 0.12, 0.08, 0.94) if label == "CAPTURE" else Color(0.08, 0.38, 0.18, 0.94)
 		_hi.draw_colored_polygon(WoodDraw.rounded(box, 8), bg)
-		var baseline := box.position + Vector2(pad.x, pad.y + font.get_ascent(font_size))
+		var baseline := Vector2(box.position.x + pad.x, WoodDraw.baseline(font, font_size, box))
 		_hi.draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.99, 0.96, 0.90))
 
 
 ## About 10% larger than the painted table, limited so the frame stays on screen.
 const BOARD_ZOOM := 1.10
 const SCREEN_MARGIN := 8.0
-## Outer edge of the wooden frame in the table image. The stored corners sit on the top
-## surface, so the near edge of the moulding is lower than corner "bl".
+## Outermost visible pixels of the wooden frame in the table image, including the
+## front face and the drop shadow under the near edge. Measured where the shadow
+## returns to the table wood (top ~416, bottom shadow ~1334).
 const FRAME_TOP := 419.0
-const FRAME_BOTTOM := 1277.0
-## Moves the baked tray down so the name tags fit between the frame and the rim.
-const TRAY_SHIFT := 24.0
+const FRAME_BOTTOM := 1322.0
+## Moves the baked tray down so the name tags fit between the shadow and the rim.
+const TRAY_SHIFT := 110.0
 
 
 func zoom() -> float:
@@ -447,7 +464,7 @@ func set_vertical_frame(header_bottom: float, hint_block: float) -> void:
 func _center_group_below_header() -> void:
 	var dp := size.x / 411.43
 	var tag_h := 40.0 * dp
-	var gap := 7.0 * dp
+	var gap := 24.0 * size.x / 1080.0
 	var header_bottom := _header_bottom if _header_bottom >= 0.0 else (8.0 * dp + 48.0 * dp)
 	var content_top := FRAME_TOP * _map_scale - gap - tag_h
 	var content_bottom := (1657.4875259399414 + TRAY_SHIFT) * _map_scale + 18.0 + _hint_block
@@ -464,7 +481,7 @@ func _center_group_below_header() -> void:
 func _keep_tags_and_tray_on_screen() -> void:
 	var dp := size.x / 411.43
 	var tag_h := 40.0 * dp
-	var gap := 12.0 * dp
+	var gap := 24.0 * size.x / 1080.0
 	var header := 56.0 * dp
 	var hint := 40.0 * dp
 	var board_top := FRAME_TOP
