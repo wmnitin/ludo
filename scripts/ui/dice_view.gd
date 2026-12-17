@@ -190,7 +190,7 @@ func animate_to(value: int) -> void:
 	queue_redraw()
 	if Session != null and Session.audio != null:
 		Session.audio.play("roll")
-	var recording := record_clip and "--review" in OS.get_cmdline_user_args()
+	var recording := record_clip and ("--review" in OS.get_cmdline_user_args() or "--dice" in OS.get_cmdline_user_args())
 	var take := _pick_take()
 	var frames: Array = take["frames"]
 	var bounce_at: Array = take["bounces"]
@@ -269,6 +269,8 @@ func _apply_sample(frames: Array, sample: float, pre: Basis, scale: float) -> vo
 	var a: Array = frames[i]
 	var b: Array = frames[j]
 	var pos := Vector3(float(a[0]), float(a[1]), float(a[2])).lerp(Vector3(float(b[0]), float(b[1]), float(b[2])), u)
+	# The baked hop is taller than the close-up tray. Keep the bounce shape, scaled so the die stays inside the felt.
+	pos.y = 0.36 + (pos.y - 0.36) * 0.34
 	var qa := Quaternion(float(a[3]), float(a[4]), float(a[5]), float(a[6]))
 	var qb := Quaternion(float(b[3]), float(b[4]), float(b[5]), float(b[6]))
 	_die.position = pos

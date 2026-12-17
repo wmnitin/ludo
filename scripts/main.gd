@@ -5,7 +5,9 @@ var screen: Control
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
-	if "--review" in OS.get_cmdline_user_args():
+	if "--dice" in OS.get_cmdline_user_args():
+		_dice_clip()
+	elif "--review" in OS.get_cmdline_user_args():
 		_review()
 	elif "--shots" in OS.get_cmdline_user_args():
 		_shots()
@@ -177,7 +179,15 @@ func _review() -> void:
 	show_win(_demo_win())
 	await _settle()
 	_snap_abs(out + "/review-win.png")
-	# Dice tumble, red then green, frames saved by DiceView.
+	_dice_clip()
+	get_tree().quit()
+
+
+func _dice_clip() -> void:
+	# Dice tumble, four colours, frames saved by DiceView.
+	DisplayServer.window_set_size(Vector2i(1080, 1920))
+	for _i in 2:
+		await get_tree().process_frame
 	DirAccess.make_dir_recursive_absolute("/tmp/dieframes")
 	for old in DirAccess.open("/tmp/dieframes").get_files():
 		DirAccess.open("/tmp/dieframes").remove(old)
