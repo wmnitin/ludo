@@ -1,0 +1,57 @@
+; Engine configuration file.
+; Godot 4.7 — Ludo (ThinkPuff Games)
+; gl_compatibility: same renderer that stayed stable on a Samsung S25 Ultra.
+
+config_version=5
+
+[application]
+
+config/name="Ludo"
+config/description="Offline Ludo. ThinkPuff Games."
+config/version="1.2.7"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.7")
+config/icon="res://icon.svg"
+boot_splash/bg_color=Color(0.918, 0.855, 0.769, 1)
+boot_splash/show_image=true
+boot_splash/image="res://assets/brand/splash.png"
+boot_splash/fullsize=true
+boot_splash/use_filter=true
+
+[autoload]
+
+Session="*res://scripts/autoload/session.gd"
+
+[display]
+
+window/size/viewport_width=1080
+window/size/viewport_height=1920
+window/size/window_width_override=450
+window/size/window_height_override=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+window/size/resizable=true
+
+[display.macos]
+
+window/size/window_width_override=450
+window/size/window_height_override=1000
+window/size/resizable=true
+
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_2d=0
+anti_aliasing/quality/msaa_2d.mobile=0
+2d/snap/snap_2d_transforms_to_pixel=false
+2d/snap/snap_2d_vertices_to_pixel=false
+environment/defaults/default_clear_color=Color(0.945098, 0.894118, 0.823529, 1)
