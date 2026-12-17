@@ -154,7 +154,7 @@ func _apply_face(value: int) -> void:
 	if _die != null:
 		_die.basis = _basis_for(face)
 		_die.position = Vector3(0.05, 0.36, 0.0)
-		_die.scale = Vector3(0.62, 0.62, 0.62)
+		_die.scale = Vector3(0.4, 0.4, 0.4)
 
 
 func _process(delta: float) -> void:
@@ -192,14 +192,14 @@ func animate_to(value: int) -> void:
 	var recording := record_clip and "--review" in OS.get_cmdline_user_args()
 	var final_basis := _basis_for(value)
 	var rest_y := 0.36
-	var scale := 0.62
+	var scale := 0.4
 	# Three felt contacts, then a slide. Spin covers a bit more than three full turns
 	# before the face eases flat, and each hop is lower than the one before it.
 	var contacts: Array[float] = [0.30, 0.62, 0.90]
-	var hop_h: Array[float] = [0.78, 0.40, 0.16]
+	var hop_h: Array[float] = [0.46, 0.26, 0.12]
 	var axis := Vector3(0.72, 0.18 + randf_range(-0.08, 0.08), 0.55 + randf_range(-0.1, 0.1)).normalized()
 	var turns := 3.15
-	var entry := Vector3(randf_range(-0.42, -0.30), 1.15, randf_range(-0.08, 0.08))
+	var entry := Vector3(randf_range(-0.42, -0.30), 0.92, randf_range(-0.08, 0.08))
 	var land := Vector3(randf_range(-0.08, 0.06), rest_y, randf_range(-0.05, 0.05))
 	var slide := Vector3(0.04, rest_y, 0.0)
 	var t := 0.0

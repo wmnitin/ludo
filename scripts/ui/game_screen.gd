@@ -233,6 +233,10 @@ func _layout() -> void:
 	if vp.y < 10.0 or board == null:
 		return
 	WoodDraw.fit_linen(self)
+	for node_name in ["Linen", "Shade"]:
+		var cover := get_node_or_null(node_name) as CanvasItem
+		if cover != null:
+			cover.visible = false
 	var inset := SafeArea.insets(self)
 	var margin := 16.0 * vp.x / 411.43
 	var touch := 48.0 * vp.x / 411.43
