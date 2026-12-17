@@ -354,7 +354,8 @@ func _layout_tags(_touch: float) -> void:
 	var font_size := int(clampf(15.0 * dp, 20, 32))
 	var text_w := font.get_string_size("Yellow", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var w := text_w + 36.0 * dp
-	var gap := 12.0 * dp
+	# One gap, top and bottom. Short enough that the pointer clears the frame and the tag clears the tray.
+	var gap := 7.0 * dp
 	var above := board.frame_y(true) - gap - h
 	var below := board.frame_y(false) + gap
 	for i in 4:

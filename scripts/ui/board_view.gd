@@ -105,7 +105,7 @@ func tray_bottom() -> float:
 	_layout_geometry()
 	if _table and _meta.has("tray"):
 		var br: Array = (_meta["tray"] as Dictionary)["br"]
-		return _map(Vector2(float(br[0]), float(br[1]))).y
+		return _map(Vector2(float(br[0]), float(br[1]) + TRAY_SHIFT)).y
 	return felt_rect().end.y
 
 
@@ -116,8 +116,9 @@ func felt_rect() -> Rect2:
 	var felt: Dictionary = _meta["felt"]
 	var tl: Array = felt["tl"]
 	var br: Array = felt["br"]
-	var a := _map(Vector2(float(tl[0]), float(tl[1])))
-	var b := _map(Vector2(float(br[0]), float(br[1])))
+	var shift := Vector2(0.0, TRAY_SHIFT * _map_scale)
+	var a := _map(Vector2(float(tl[0]), float(tl[1]))) + shift
+	var b := _map(Vector2(float(br[0]), float(br[1]))) + shift
 	return Rect2(a, b - a)
 
 
@@ -277,6 +278,7 @@ func _draw() -> void:
 	_layout_geometry()
 	if _table:
 		draw_texture_rect(_board_tex, _board_rect, false)
+		_redraw_tray_lower()
 		_draw_turn_glow()
 	else:
 		var drop := Rect2(_board_rect.position + Vector2(0, _board_rect.size.y * 0.012), _board_rect.size)
@@ -284,6 +286,26 @@ func _draw() -> void:
 		draw_texture_rect(_board_tex, _board_rect, false)
 	if not _highlight.is_empty() and _hi != null:
 		_hi.queue_redraw()
+
+
+## Covers the tray baked into the table and draws it lower, so the name tags can share one gap.
+func _redraw_tray_lower() -> void:
+	var wood := Rect2(260.0, 1356.0, 560.0, 16.0)
+	var cover_top := 1372.0
+	var cover_bottom := 1692.0 + TRAY_SHIFT
+	var tile := wood.size.y * _map_scale
+	var y := _map(Vector2(0.0, cover_top)).y
+	var y_end := _map(Vector2(0.0, cover_bottom)).y
+	var dest_x := _map(Vector2(wood.position.x, 0.0)).x
+	var dest_w := wood.size.x * _map_scale
+	while y < y_end - 0.5:
+		var h := minf(tile, y_end - y)
+		var src_h := h / _map_scale
+		draw_texture_rect_region(_board_tex, Rect2(dest_x, y, dest_w, h), Rect2(wood.position.x, wood.position.y, wood.size.x, src_h))
+		y += h
+	var tray := Rect2(270.0, 1378.0, 540.0, 310.0)
+	var dest := _map(tray.position + Vector2(0.0, TRAY_SHIFT))
+	draw_texture_rect_region(_board_tex, Rect2(dest, tray.size * _map_scale), tray)
 
 
 func _draw_turn_glow() -> void:
@@ -347,6 +369,12 @@ func _draw_highlights() -> void:
 ## About 10% larger than the painted table, limited so the frame stays on screen.
 const BOARD_ZOOM := 1.10
 const SCREEN_MARGIN := 8.0
+## Outer edge of the wooden frame in the table image. The stored corners sit on the top
+## surface, so the near edge of the moulding is lower than corner "bl".
+const FRAME_TOP := 419.0
+const FRAME_BOTTOM := 1277.0
+## Moves the baked tray down so the name tags fit between the frame and the rim.
+const TRAY_SHIFT := 24.0
 
 
 func zoom() -> float:
@@ -375,7 +403,8 @@ func base_center(color: int) -> Vector2:
 
 
 func frame_y(top: bool) -> float:
-	return corner("tl" if top else "bl").y
+	_layout_geometry()
+	return _map(Vector2(0.0, FRAME_TOP if top else FRAME_BOTTOM)).y
 
 
 func _layout_geometry() -> void:
@@ -404,8 +433,8 @@ func _keep_tags_and_tray_on_screen() -> void:
 	var gap := 12.0 * dp
 	var header := 56.0 * dp
 	var hint := 40.0 * dp
-	var board_top := 414.6884536743164
-	var tray_bottom := 1657.4875259399414
+	var board_top := FRAME_TOP
+	var tray_bottom := 1657.4875259399414 + TRAY_SHIFT
 	var tag_top := _map_origin.y + board_top * _map_scale - gap - tag_h
 	if tag_top < header:
 		_map_origin.y += header - tag_top
