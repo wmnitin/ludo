@@ -20,7 +20,6 @@ var _pivot: Node3D
 var _shadow: MeshInstance3D
 var _pip_mat: StandardMaterial3D
 var _vp: SubViewport
-var _cue := 0.0
 var _frame_i := 0
 var _takes := {}
 
@@ -167,23 +166,6 @@ func _apply_face(value: int) -> void:
 		_die.scale = Vector3(0.5, 0.5, 0.5)
 		_spin.basis = Basis.IDENTITY
 		_pivot.basis = _remap_basis_idle(face)
-
-
-func _process(delta: float) -> void:
-	if armed and not _spinning:
-		_cue += delta
-		queue_redraw()
-
-
-func _draw() -> void:
-	if not armed or _spinning:
-		return
-	var pulse := 0.28 + 0.22 * sin(_cue * 4.5)
-	var glow := Color(turn_color.r, turn_color.g, turn_color.b, pulse)
-	# The control extends above the felt. Keep the cue on the die, not over the name tags.
-	var felt_h := size.y / 1.7
-	var at := Vector2(size.x * 0.5, size.y - felt_h * 0.5)
-	draw_circle(at, felt_h * 0.42, glow)
 
 
 func _gui_input(event: InputEvent) -> void:

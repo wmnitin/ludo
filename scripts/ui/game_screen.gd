@@ -266,7 +266,10 @@ func _layout() -> void:
 	title.size = Vector2(width - pause_s * 2.0 - chip - 28.0, header_h)
 	_fit_banner()
 	board.position = Vector2.ZERO
+	var hint_block := 42.0
+	board.set_vertical_frame(y + header_h, hint_block)
 	board.size = vp
+	board.relayout()
 	var felt := board.felt_rect()
 	# Extra room above the felt so a hop lifts the die clear of the rim. The bottom stays on the tray.
 	var extra := felt.size.y * 0.7
@@ -275,7 +278,8 @@ func _layout() -> void:
 	var hint: Control = get_node("Hint")
 	var hint_y := board.tray_bottom() + 18.0
 	hint.position = Vector2(left, hint_y)
-	hint.size = Vector2(width, touch * 0.7)
+	hint.size = Vector2(width, 42.0)
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.add_theme_color_override("font_color", Color(0.98, 0.95, 0.90))
 	hint.add_theme_color_override("font_outline_color", Color(0.22, 0.12, 0.06))
 	hint.add_theme_constant_override("outline_size", 8)

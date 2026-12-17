@@ -210,7 +210,12 @@ func _tag_shots() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var out := "/opt/cursor/artifacts"
 	DirAccess.make_dir_recursive_absolute(out)
-	for wh in [Vector2i(1080, 2400)]:
+	var sizes: Array[Vector2i] = [Vector2i(1080, 2400)]
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--size="):
+			var parts := arg.trim_prefix("--size=").split("x")
+			sizes = [Vector2i(int(parts[0]), int(parts[1]))]
+	for wh in sizes:
 		DisplayServer.window_set_size(wh)
 		for _i in 3:
 			await get_tree().process_frame

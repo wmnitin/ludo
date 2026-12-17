@@ -277,8 +277,7 @@ func _draw() -> void:
 		return
 	_layout_geometry()
 	if _table:
-		draw_texture_rect(_board_tex, _board_rect, false)
-		_redraw_tray_lower()
+		_paint_table()
 		_draw_turn_glow()
 	else:
 		var drop := Rect2(_board_rect.position + Vector2(0, _board_rect.size.y * 0.012), _board_rect.size)
@@ -288,24 +287,24 @@ func _draw() -> void:
 		_hi.queue_redraw()
 
 
-## Covers the tray baked into the table and draws it lower, so the name tags can share one gap.
-func _redraw_tray_lower() -> void:
-	var wood := Rect2(260.0, 1356.0, 560.0, 16.0)
-	var cover_top := 1372.0
-	var cover_bottom := 1692.0 + TRAY_SHIFT
-	var tile := wood.size.y * _map_scale
-	var y := _map(Vector2(0.0, cover_top)).y
-	var y_end := _map(Vector2(0.0, cover_bottom)).y
-	var dest_x := _map(Vector2(wood.position.x, 0.0)).x
-	var dest_w := wood.size.x * _map_scale
-	while y < y_end - 0.5:
-		var h := minf(tile, y_end - y)
+## Wood behind the whole viewport, then the table, then the lower half shifted so the tray clears the tags.
+func _paint_table() -> void:
+	var wood := Rect2(0.0, 220.0, 1080.0, 64.0)
+	var tile_h := wood.size.y * _map_scale
+	var span_x := minf(_board_rect.position.x, 0.0)
+	var span_w := maxf(size.x, _board_rect.end.x) - span_x
+	var y := 0.0
+	while y < size.y - 0.5:
+		var h := minf(tile_h, size.y - y)
 		var src_h := h / _map_scale
-		draw_texture_rect_region(_board_tex, Rect2(dest_x, y, dest_w, h), Rect2(wood.position.x, wood.position.y, wood.size.x, src_h))
-		y += h
-	var tray := Rect2(270.0, 1378.0, 540.0, 310.0)
-	var dest := _map(tray.position + Vector2(0.0, TRAY_SHIFT))
-	draw_texture_rect_region(_board_tex, Rect2(dest, tray.size * _map_scale), tray)
+		draw_texture_rect_region(_board_tex, Rect2(span_x, y, span_w, h), Rect2(wood.position.x, wood.position.y, wood.size.x, src_h))
+		y += tile_h
+	draw_texture_rect(_board_tex, _board_rect, false)
+	# Slide the wood below the frame down with the tray. The opened band is the same wood, full width.
+	var src_y := 1304.0
+	var src := Rect2(0.0, src_y, 1080.0, 1920.0 - src_y)
+	var dest := _map(Vector2(0.0, src_y + TRAY_SHIFT))
+	draw_texture_rect_region(_board_tex, Rect2(dest, src.size * _map_scale), src)
 
 
 func _draw_turn_glow() -> void:
@@ -402,6 +401,11 @@ func base_center(color: int) -> Vector2:
 	return sum / float(count)
 
 
+func relayout() -> void:
+	_layout_geometry()
+	queue_redraw()
+
+
 func frame_y(top: bool) -> float:
 	_layout_geometry()
 	return _map(Vector2(0.0, FRAME_TOP if top else FRAME_BOTTOM)).y
@@ -416,7 +420,10 @@ func _layout_geometry() -> void:
 		_map_scale = minf(fit * BOARD_ZOOM, max_scale)
 		var center_x := (left_x + right_x) * 0.5
 		_map_origin = Vector2(size.x * 0.5 - center_x * _map_scale, (size.y - 1920.0 * _map_scale) * 0.5)
-		_keep_tags_and_tray_on_screen()
+		if size.y > 1920.0 * (size.x / 1080.0) + 8.0:
+			_center_group_below_header()
+		else:
+			_keep_tags_and_tray_on_screen()
 		_board_rect = Rect2(_map_origin, Vector2(1080.0, 1920.0) * _map_scale)
 		cell_size = _cell_span_design * _map_scale
 		return
@@ -425,6 +432,33 @@ func _layout_geometry() -> void:
 	var scale := side / IMAGE_PX
 	_origin = _board_rect.position + GRID_ORIGIN * scale
 	cell_size = CELL_PX * scale
+
+
+var _header_bottom := -1.0
+var _hint_block := 42.0
+
+
+## Header bottom and hint-block height, in viewport pixels. Tall screens center the group between them.
+func set_vertical_frame(header_bottom: float, hint_block: float) -> void:
+	_header_bottom = header_bottom
+	_hint_block = hint_block
+
+
+func _center_group_below_header() -> void:
+	var dp := size.x / 411.43
+	var tag_h := 40.0 * dp
+	var gap := 7.0 * dp
+	var header_bottom := _header_bottom if _header_bottom >= 0.0 else (8.0 * dp + 48.0 * dp)
+	var content_top := FRAME_TOP * _map_scale - gap - tag_h
+	var content_bottom := (1657.4875259399414 + TRAY_SHIFT) * _map_scale + 18.0 + _hint_block
+	var slack := (size.y - header_bottom) - (content_bottom - content_top)
+	var tag_top := header_bottom + maxf(slack, 0.0) * 0.5
+	_map_origin.y = tag_top - content_top
+	if tag_top < header_bottom:
+		_map_origin.y += header_bottom - tag_top
+	var hint_bottom := _map_origin.y + content_bottom
+	if hint_bottom > size.y - 8.0:
+		_map_origin.y -= hint_bottom - (size.y - 8.0)
 
 
 func _keep_tags_and_tray_on_screen() -> void:
