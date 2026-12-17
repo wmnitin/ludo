@@ -192,6 +192,8 @@ func _review() -> void:
 	await live.dice.animate_to(3)
 	live.dice.set_turn_color(Color("f2b719"))
 	await live.dice.animate_to(5)
+	live.dice.set_turn_color(Color("2860c6"))
+	await live.dice.animate_to(2)
 	get_tree().quit()
 
 

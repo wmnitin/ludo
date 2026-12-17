@@ -20,6 +20,7 @@ var _pip_mat: StandardMaterial3D
 var _vp: SubViewport
 var _cue := 0.0
 var _frame_i := 0
+var _takes := {}
 
 
 func _ready() -> void:
@@ -153,8 +154,8 @@ func _apply_face(value: int) -> void:
 	face = clampi(value, 1, 6)
 	if _die != null:
 		_die.basis = _basis_for(face)
-		_die.position = Vector3(0.05, 0.36, 0.0)
-		_die.scale = Vector3(0.4, 0.4, 0.4)
+		_die.position = Vector3(0.02, 0.36, 0.0)
+		_die.scale = Vector3(0.46, 0.46, 0.46)
 
 
 func _process(delta: float) -> void:
@@ -190,42 +191,32 @@ func animate_to(value: int) -> void:
 	if Session != null and Session.audio != null:
 		Session.audio.play("roll")
 	var recording := record_clip and "--review" in OS.get_cmdline_user_args()
-	var final_basis := _basis_for(value)
-	var rest_y := 0.36
-	var scale := 0.4
-	# Three felt contacts, then a slide. Spin covers a bit more than three full turns
-	# before the face eases flat, and each hop is lower than the one before it.
-	var contacts: Array[float] = [0.30, 0.62, 0.90]
-	var hop_h: Array[float] = [0.46, 0.26, 0.12]
-	var axis := Vector3(0.72, 0.18 + randf_range(-0.08, 0.08), 0.55 + randf_range(-0.1, 0.1)).normalized()
-	var turns := 3.15
-	var entry := Vector3(randf_range(-0.36, -0.24), 0.68, randf_range(-0.06, 0.06))
-	var land := Vector3(randf_range(-0.08, 0.06), rest_y, randf_range(-0.05, 0.05))
-	var slide := Vector3(0.04, rest_y, 0.0)
+	var take := _pick_take()
+	var frames: Array = take["frames"]
+	var bounce_at: Array = take["bounces"]
+	var settle_at := int(take.get("settle", frames.size() - 1))
+	var fps := float(_takes.get("fps", 60))
+	var scale := float(_takes.get("scale", 0.46))
+	var pre := _face_pre_rotation(frames, value)
+	var next_bounce := 0
+	var settled := false
 	var t := 0.0
-	var bounces := 0
-	var next_contact := 0
-	var duration := 1.32
-	while t < duration:
+	var duration := float(frames.size() - 1) / fps
+	_die.scale = Vector3(scale, scale, scale)
+	while t < duration - 0.0001:
 		var step := 1.0 / 30.0 if recording else clampf(get_process_delta_time(), 0.001, 0.05)
+		var prev := t
 		t = minf(t + step, duration)
-		var pos := _throw_position(t, contacts, hop_h, entry, land, slide, rest_y)
-		var spin_u := clampf(t / 1.02, 0.0, 1.0)
-		var orient := Basis(axis, spin_u * TAU * turns)
-		if t > 1.02:
-			var u := clampf((t - 1.02) / 0.30, 0.0, 1.0)
-			var ease := u * u * (3.0 - 2.0 * u)
-			orient = Basis(axis, TAU * turns).slerp(final_basis, ease)
-		var squash := 1.0
-		if next_contact < contacts.size() and t >= contacts[next_contact]:
-			bounces += 1
-			next_contact += 1
-			squash = 0.82
+		var sample := t * fps
+		_apply_sample(frames, sample, pre, scale)
+		var frame_now := int(sample)
+		while next_bounce < bounce_at.size() and int(bounce_at[next_bounce]) <= frame_now:
 			_thud()
-		_die.position = pos
-		_die.basis = orient.orthonormalized()
-		_die.scale = Vector3(scale * (2.0 - squash) * 0.5 + scale * 0.5, scale * squash, scale)
-		_place_shadow(pos, rest_y)
+			next_bounce += 1
+		if not settled and frame_now >= settle_at and prev * fps < float(settle_at):
+			settled = true
+			if Session != null:
+				Session.pulse("settle")
 		if recording:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
@@ -234,16 +225,12 @@ func animate_to(value: int) -> void:
 			await get_tree().process_frame
 			if not is_instance_valid(self):
 				return
-	_die.basis = final_basis
-	_die.position = slide
-	_die.scale = Vector3(scale, scale, scale)
-	_place_shadow(slide, rest_y)
+	_apply_sample(frames, float(frames.size() - 1), pre, scale)
 	face = clampi(value, 1, 6)
-	print("dice-roll face=", face, " bounces=", bounces, " tumble_turns=", turns)
-	if Session != null:
-		Session.pulse("settle")
+	print("dice-roll face=", face, " bounces=", bounce_at.size(), " tumble_turns=", take.get("turns", 0), " seconds=", snapped(duration, 0.01), " travel=", take.get("travel", 0))
 	if recording:
-		for _i in 8:
+		# A short rest on the settled face so the next throw reads as a new roll.
+		for _i in 12:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			_save_frame()
@@ -251,26 +238,43 @@ func animate_to(value: int) -> void:
 	queue_redraw()
 
 
-func _throw_position(t: float, contacts: Array[float], hop_h: Array[float], entry: Vector3, land: Vector3, slide: Vector3, rest_y: float) -> Vector3:
-	if t <= contacts[0]:
-		var u := clampf(t / contacts[0], 0.0, 1.0)
-		var arc := entry.lerp(land, u)
-		arc.y = lerpf(entry.y, rest_y, 1.0 - (1.0 - u) * (1.0 - u))
-		return arc
-	var end_t: float = contacts[contacts.size() - 1]
-	if t >= end_t:
-		var u := clampf((t - end_t) / 0.42, 0.0, 1.0)
-		var ease := u * u * (3.0 - 2.0 * u)
-		return land.lerp(slide, ease)
-	for i in range(contacts.size() - 1):
-		if t <= contacts[i + 1]:
-			var u := (t - contacts[i]) / (contacts[i + 1] - contacts[i])
-			var a := land.lerp(slide, float(i) / float(contacts.size()))
-			var b := land.lerp(slide, float(i + 1) / float(contacts.size()))
-			var pos := a.lerp(b, u)
-			pos.y = rest_y + hop_h[i] * 4.0 * u * (1.0 - u)
-			return pos
-	return slide
+func _pick_take() -> Dictionary:
+	_ensure_takes()
+	var bank: Array = _takes["takes"]
+	return bank[randi() % bank.size()]
+
+
+func _ensure_takes() -> void:
+	if not _takes.is_empty():
+		return
+	var file := FileAccess.open("res://assets/dice/takes.json", FileAccess.READ)
+	if file == null:
+		push_error("Missing dice takes")
+		_takes = {"fps": 60, "scale": 0.46, "takes": [{"frames": [[0, 0.36, 0, 0, 0, 0, 1]], "bounces": [], "settle": 0, "turns": 0, "travel": 0}]}
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	_takes = parsed if parsed is Dictionary else {}
+
+
+func _face_pre_rotation(frames: Array, value: int) -> Basis:
+	var last: Array = frames[frames.size() - 1]
+	var end_basis := Basis(Quaternion(float(last[3]), float(last[4]), float(last[5]), float(last[6])))
+	return end_basis.inverse() * _basis_for(value)
+
+
+func _apply_sample(frames: Array, sample: float, pre: Basis, scale: float) -> void:
+	var i := clampi(int(sample), 0, frames.size() - 1)
+	var j := mini(i + 1, frames.size() - 1)
+	var u := clampf(sample - float(i), 0.0, 1.0)
+	var a: Array = frames[i]
+	var b: Array = frames[j]
+	var pos := Vector3(float(a[0]), float(a[1]), float(a[2])).lerp(Vector3(float(b[0]), float(b[1]), float(b[2])), u)
+	var qa := Quaternion(float(a[3]), float(a[4]), float(a[5]), float(a[6]))
+	var qb := Quaternion(float(b[3]), float(b[4]), float(b[5]), float(b[6]))
+	_die.position = pos
+	_die.basis = Basis(qa.slerp(qb, u)) * pre
+	_die.scale = Vector3(scale, scale, scale)
+	_place_shadow(pos, 0.36)
 
 
 func _place_shadow(pos: Vector3, rest_y: float) -> void:

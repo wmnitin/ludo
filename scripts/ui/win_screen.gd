@@ -46,8 +46,8 @@ func _build() -> void:
 	confetti.z_index = 4
 	confetti.draw.connect(_draw_confetti)
 	add_child(confetti)
-	if ResourceLoader.exists("res://assets/brand/crown.png"):
-		_crown_tex = load("res://assets/brand/crown.png")
+	if ResourceLoader.exists("res://assets/brand/trophy.png"):
+		_crown_tex = load("res://assets/brand/trophy.png")
 	var hero := Control.new()
 	hero.name = "Hero"
 	hero.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -141,22 +141,27 @@ func _draw_hero() -> void:
 	if state == null or state.ranks.is_empty():
 		return
 	var winner: MatchState.Seat = state.players[state.ranks[0]]
-	var avatar := minf(hero.size.y * 0.42, 280.0)
-	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
-		var ph := minf(hero.size.y * 0.62, 340.0)
-		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(36, 24, ph * 0.5, ph), false)
-	if _crown_tex != null:
-		var crown_s := minf(hero.size.y * 0.42, hero.size.x * 0.34)
-		var crown_at := Vector2(hero.size.x - crown_s - 28.0, 18.0)
-		hero.draw_texture_rect(_crown_tex, Rect2(crown_at, Vector2(crown_s, crown_s)), false)
-	else:
-		var crown_w := minf(72.0, hero.size.y * 0.16)
-		_crown(hero, Vector2(hero.size.x * 0.58, hero.size.y * 0.34), crown_w)
 	var font := Session.ui_font()
 	var title := "%s wins!" % ["Red", "Green", "Yellow", "Blue"][clampi(winner.color, 0, 3)]
-	var font_size := 68
+	var font_size := 64
 	var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var pos := Vector2((hero.size.x - text_size.x) * 0.5, 36.0 + avatar + font_size * 0.95)
+	var trophy_h := 0.0
+	if _crown_tex != null:
+		var trophy_w := minf(hero.size.x * 0.46, hero.size.y * 0.42)
+		trophy_h = trophy_w * _crown_tex.get_height() / _crown_tex.get_width()
+		var trophy_at := Vector2((hero.size.x - trophy_w) * 0.5, 10.0)
+		if trophy_at.y + trophy_h > hero.size.y - 80.0:
+			trophy_h = hero.size.y * 0.42
+			trophy_w = trophy_h * _crown_tex.get_width() / _crown_tex.get_height()
+			trophy_at = Vector2((hero.size.x - trophy_w) * 0.5, 10.0)
+		hero.draw_texture_rect(_crown_tex, Rect2(trophy_at, Vector2(trophy_w, trophy_h)), false)
+	var title_y := 18.0 + trophy_h + font_size * 0.9
+	var pos := Vector2((hero.size.x - text_size.x) * 0.5, title_y)
+	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
+		var ph := minf(hero.size.y * 0.34, 160.0)
+		var pawn_at := Vector2(pos.x - ph * 0.62, title_y - ph * 0.82)
+		hero.draw_circle(pawn_at + Vector2(ph * 0.22, ph * 0.7), ph * 0.28, Color(1.0, 0.82, 0.35, 0.35))
+		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(pawn_at, Vector2(ph * 0.48, ph)), false)
 	WoodDraw.carved(hero, font, pos, title, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 
 

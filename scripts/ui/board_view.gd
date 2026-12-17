@@ -300,16 +300,19 @@ func _draw_turn_glow() -> void:
 	var rim := WoodDraw.rounded(box.grow(8.0), 16.0)
 	draw_polyline(rim + PackedVector2Array([rim[0]]), Color(tint.r, tint.g, tint.b, 0.95), 10.0 + 4.0 * pulse, true)
 	draw_colored_polygon(WoodDraw.rounded(box, 12.0), Color(tint.r, tint.g, tint.b, 0.18 + 0.1 * pulse))
-	var bob := sin(float(Time.get_ticks_msec()) / 220.0) * 6.0
-	var tip := Vector2(box.position.x + box.size.x * 0.5, box.position.y + box.size.y * 0.28 + bob)
+	var ah := clampf(box.size.y * 0.46, 64.0, 120.0)
+	var bob := sin(float(Time.get_ticks_msec()) / 170.0) * ah * 0.22
+	var tip := Vector2(box.position.x + box.size.x * 0.5, box.position.y + box.size.y * 0.16 + bob)
+	var wing := ah * 0.34
+	var shaft := ah * 0.16
 	var arrow := PackedVector2Array([
-		tip + Vector2(0, 26),
-		tip + Vector2(-16, 0),
-		tip + Vector2(-6, 0),
-		tip + Vector2(-6, -22),
-		tip + Vector2(6, -22),
-		tip + Vector2(6, 0),
-		tip + Vector2(16, 0),
+		tip + Vector2(0, ah),
+		tip + Vector2(-wing, ah * 0.28),
+		tip + Vector2(-shaft, ah * 0.28),
+		tip + Vector2(-shaft, -ah * 0.08),
+		tip + Vector2(shaft, -ah * 0.08),
+		tip + Vector2(shaft, ah * 0.28),
+		tip + Vector2(wing, ah * 0.28),
 	])
 	draw_colored_polygon(arrow, tint)
 	draw_polyline(arrow + PackedVector2Array([arrow[0]]), Color(1, 1, 1, 0.85), 2.0, true)

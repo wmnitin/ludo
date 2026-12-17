@@ -344,20 +344,27 @@ func _draw_bar() -> void:
 
 func _layout_tags(touch: float) -> void:
 	var anchors := ["tl", "tr", "br", "bl"]
+	var dp := get_viewport_rect().size.x / 411.43
+	var h := 40.0 * dp
+	var font := Session.ui_font() if Session != null else ThemeDB.fallback_font
+	var font_size := int(clampf(15.0 * dp, 22, 34))
 	for i in 4:
 		var tag: Control = get_node("Tag%d" % i)
+		var label: String = ["Red", "Green", "Yellow", "Blue"][i]
+		var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+		var on := state != null and state.current_seat().color == i
+		# Inactive pills include a 10 dp colour dot before the name.
+		var w := text_w + (38.0 if not on else 26.0) * dp
 		var at := board.corner(anchors[i])
-		var w := touch * 2.35
-		var h := touch * 0.78
 		var pos := at
 		if i == 0:
-			pos += Vector2(-8, -h - 28)
+			pos += Vector2(-4, -h - 18)
 		elif i == 1:
-			pos += Vector2(-w + 8, -h - 28)
+			pos += Vector2(-w + 4, -h - 18)
 		elif i == 2:
-			pos += Vector2(-w + 8, 22)
+			pos += Vector2(-w + 4, 16)
 		else:
-			pos += Vector2(-8, 22)
+			pos += Vector2(-4, 16)
 		tag.position = pos
 		tag.size = Vector2(w, h)
 		tag.queue_redraw()
@@ -371,24 +378,28 @@ func _paint_tag(i: int) -> void:
 	var on := i == active
 	var col: Color = cols[i]
 	var font := Session.ui_font() if Session != null else ThemeDB.fallback_font
-	var font_size := int(clampf(tag.size.y * 0.42, 22, 32))
+	var dp := tag.size.y / 40.0
+	var font_size := int(clampf(tag.size.y * 0.46, 20, 34))
+	var radius := tag.size.y * 0.5
 	if on:
-		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2(4, 6), tag.size - Vector2(8, 10)), tag.size.y * 0.45), Color(col.r, col.g, col.b, 0.35))
-		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size - Vector2(0, 4)), tag.size.y * 0.48), col)
-		var pointer := PackedVector2Array()
+		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2(2, 4), tag.size - Vector2(4, 6)), radius), Color(col.r, col.g, col.b, 0.35))
+		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size - Vector2(0, 3)), radius), col)
 		var mid := tag.size.x * 0.5
+		var pointer := PackedVector2Array()
 		if i <= 1:
-			pointer = PackedVector2Array([Vector2(mid - 8, tag.size.y - 6), Vector2(mid + 8, tag.size.y - 6), Vector2(mid, tag.size.y + 8)])
+			pointer = PackedVector2Array([Vector2(mid - 7, tag.size.y - 4), Vector2(mid + 7, tag.size.y - 4), Vector2(mid, tag.size.y + 9)])
 		else:
-			pointer = PackedVector2Array([Vector2(mid - 8, 6), Vector2(mid + 8, 6), Vector2(mid, -8)])
+			pointer = PackedVector2Array([Vector2(mid - 7, 4), Vector2(mid + 7, 4), Vector2(mid, -9)])
 		tag.draw_colored_polygon(pointer, col)
 		var ink := Color(0.28, 0.14, 0.05) if i == 2 else Color(0.99, 0.97, 0.93)
 		var tw := font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		tag.draw_string(font, Vector2((tag.size.x - tw) * 0.5, tag.size.y * 0.68), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
+		tag.draw_string(font, Vector2((tag.size.x - tw) * 0.5, tag.size.y * 0.70), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
 	else:
-		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size), tag.size.y * 0.5), Color(0.22, 0.13, 0.08, 0.92))
-		tag.draw_circle(Vector2(22, tag.size.y * 0.5), 7.0, col)
-		tag.draw_string(font, Vector2(38, tag.size.y * 0.68), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.96, 0.93, 0.88))
+		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size), radius), Color(0.22, 0.13, 0.08, 0.92))
+		var dot_r := 5.0 * dp
+		var dot_at := Vector2(radius * 0.85, tag.size.y * 0.5)
+		tag.draw_circle(dot_at, dot_r, col)
+		tag.draw_string(font, Vector2(dot_at.x + dot_r + 6.0 * dp, tag.size.y * 0.70), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.96, 0.93, 0.88))
 
 
 func _draw_tray() -> void:
