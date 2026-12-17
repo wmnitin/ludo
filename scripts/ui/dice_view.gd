@@ -199,7 +199,7 @@ func animate_to(value: int) -> void:
 	var hop_h: Array[float] = [0.46, 0.26, 0.12]
 	var axis := Vector3(0.72, 0.18 + randf_range(-0.08, 0.08), 0.55 + randf_range(-0.1, 0.1)).normalized()
 	var turns := 3.15
-	var entry := Vector3(randf_range(-0.42, -0.30), 0.92, randf_range(-0.08, 0.08))
+	var entry := Vector3(randf_range(-0.36, -0.24), 0.68, randf_range(-0.06, 0.06))
 	var land := Vector3(randf_range(-0.08, 0.06), rest_y, randf_range(-0.05, 0.05))
 	var slide := Vector3(0.04, rest_y, 0.0)
 	var t := 0.0
