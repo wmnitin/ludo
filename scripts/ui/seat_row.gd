@@ -8,6 +8,9 @@ var player_name := "Mia"
 var mode := "human_local" # human_local, bot, off
 
 const _MODES: PackedStringArray = ["You", "Computer", "Off"]
+## Opaque pixels of the setup pawn sprites sit just above the bitmap centre.
+const PAWN_VISUAL_MID := 0.502
+const PAWN_LEFT := 12.0
 
 
 func _ready() -> void:
@@ -37,7 +40,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _name_column() -> Rect2:
-	var left := 12.0 + size.y * 0.42 + 22.0
+	var left := PAWN_LEFT + size.y * 0.42 + 22.0
 	var col_w := clampf(size.x * 0.16, 108.0, 168.0)
 	var max_col := size.x - left - size.x * 0.46 - 36.0
 	col_w = minf(col_w, maxf(88.0, max_col))
@@ -56,16 +59,18 @@ func _draw() -> void:
 		return
 	modulate = Color(1, 1, 1, 1.0 if mode != "off" else 0.82)
 	WoodDraw.panel(self, Rect2(Vector2.ZERO, size), 22, theme, false)
-	var pawn_rect := Rect2(12, 6, size.y * 0.42, size.y - 12)
+	var slot_w := size.y * 0.42
 	if theme.pawn_textures.size() > seat_index and theme.pawn_textures[seat_index] != null:
 		var tex := theme.pawn_textures[seat_index]
 		var aspect := tex.get_width() / float(tex.get_height())
-		var ph := pawn_rect.size.y
-		var pw := minf(pawn_rect.size.x, ph * aspect)
-		ph = pw / aspect
-		var at := pawn_rect.position + Vector2((pawn_rect.size.x - pw) * 0.5, pawn_rect.size.y - ph)
-		var tint := Color.WHITE
-		draw_texture_rect(tex, Rect2(at, Vector2(pw, ph)), false, tint)
+		var pw := slot_w
+		var ph := pw / aspect
+		if ph > size.y - 16.0:
+			ph = size.y - 16.0
+			pw = ph * aspect
+		# Body and shadow share one sprite. Place that silhouette on the row centre.
+		var at := Vector2(PAWN_LEFT + (slot_w - pw) * 0.5, size.y * 0.5 - ph * PAWN_VISUAL_MID)
+		draw_texture_rect(tex, Rect2(at, Vector2(pw, ph)), false, Color.WHITE)
 	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.22, 24, 34))
 	var name_col := _name_column()

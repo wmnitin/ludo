@@ -113,11 +113,16 @@ func _layout() -> void:
 	var start_h := maxf(48.0 * vp.x / 411.43, 112.0)
 	var hint_h := 36.0 if _hint.visible else 0.0
 	var gaps := 14.0
-	var bottom := vp.y - inset.w - 10.0
-	var y := inset.y + 86.0
-	var tail := bar_h * 2.0 + start_h + hint_h + gaps * 4.0
-	var row_area := bottom - y - title_h - 16.0 - tail
-	var row_h := clampf((row_area - gaps * 3.0) / 4.0, 128.0, 320.0)
+	# Title, four row gaps, the gap under the rows, plus the 6 px and 8 px already used around the hint.
+	var fixed := title_h + bar_h * 2.0 + start_h + hint_h + gaps * 6.0 + 14.0
+	var below_back := inset.y + 6.0 + touch + 12.0
+	var row_room := vp.y - inset.w - below_back - fixed
+	var row_h := clampf((row_room - gaps * 3.0) / 4.0, 128.0, 320.0)
+	var block := fixed + row_h * 4.0
+	# Centre the stack in the viewport so the linen above the title matches the linen below START.
+	var y := (vp.y - block) * 0.5
+	if y < below_back:
+		y = below_back
 	var title: Control = get_node("Title")
 	title.position = Vector2(x, y)
 	title.size = Vector2(width, title_h)
