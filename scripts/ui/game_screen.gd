@@ -344,30 +344,24 @@ func _draw_bar() -> void:
 	bar.draw_circle(chip_at, chip_r, _banner_color)
 
 
-func _layout_tags(touch: float) -> void:
-	var anchors := ["tl", "tr", "br", "bl"]
+const TAG_COLORS: Array[Color] = [Color("cc2b23"), Color("2b913d"), Color("f2b719"), Color("2860c6")]
+
+
+func _layout_tags(_touch: float) -> void:
 	var dp := get_viewport_rect().size.x / 411.43
 	var h := 40.0 * dp
 	var font := Session.ui_font() if Session != null else ThemeDB.fallback_font
-	var font_size := int(clampf(15.0 * dp, 22, 34))
+	var font_size := int(clampf(15.0 * dp, 20, 32))
+	var text_w := font.get_string_size("Yellow", HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var w := text_w + 36.0 * dp
+	var gap := 12.0 * dp
+	var above := board.frame_y(true) - gap - h
+	var below := board.frame_y(false) + gap
 	for i in 4:
 		var tag: Control = get_node("Tag%d" % i)
-		var label: String = ["Red", "Green", "Yellow", "Blue"][i]
-		var text_w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		var on := state != null and state.current_seat().color == i
-		# Inactive pills include a 10 dp colour dot before the name.
-		var w := text_w + (38.0 if not on else 26.0) * dp
-		var at := board.corner(anchors[i])
-		var pos := at
-		if i == 0:
-			pos += Vector2(-4, -h - 18)
-		elif i == 1:
-			pos += Vector2(-w + 4, -h - 18)
-		elif i == 2:
-			pos += Vector2(-w + 4, 16)
-		else:
-			pos += Vector2(-4, 16)
-		tag.position = pos
+		var center_x := board.base_center(i).x
+		var y := above if i <= 1 else below
+		tag.position = Vector2(center_x - w * 0.5, y)
 		tag.size = Vector2(w, h)
 		tag.queue_redraw()
 
@@ -375,33 +369,37 @@ func _layout_tags(touch: float) -> void:
 func _paint_tag(i: int) -> void:
 	var tag: Control = get_node("Tag%d" % i)
 	var names := ["Red", "Green", "Yellow", "Blue"]
-	var cols := [Color("cc2b23"), Color("2b913d"), Color("f2b719"), Color("2860c6")]
+	var col: Color = TAG_COLORS[i]
 	var active := state.current_seat().color if state != null else -1
 	var on := i == active
-	var col: Color = cols[i]
 	var font := Session.ui_font() if Session != null else ThemeDB.fallback_font
-	var dp := tag.size.y / 40.0
-	var font_size := int(clampf(tag.size.y * 0.46, 20, 34))
+	var font_size := int(clampf(tag.size.y * 0.42, 18, 32))
 	var radius := tag.size.y * 0.5
+	var pill := Rect2(Vector2.ZERO, tag.size)
 	if on:
-		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2(2, 4), tag.size - Vector2(4, 6)), radius), Color(col.r, col.g, col.b, 0.35))
-		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size - Vector2(0, 3)), radius), col)
+		tag.draw_colored_polygon(WoodDraw.rounded(pill, radius), col)
 		var mid := tag.size.x * 0.5
 		var pointer := PackedVector2Array()
 		if i <= 1:
-			pointer = PackedVector2Array([Vector2(mid - 7, tag.size.y - 4), Vector2(mid + 7, tag.size.y - 4), Vector2(mid, tag.size.y + 9)])
+			pointer = PackedVector2Array([Vector2(mid - 8, tag.size.y), Vector2(mid + 8, tag.size.y), Vector2(mid, tag.size.y + 10)])
 		else:
-			pointer = PackedVector2Array([Vector2(mid - 7, 4), Vector2(mid + 7, 4), Vector2(mid, -9)])
+			pointer = PackedVector2Array([Vector2(mid - 8, 0), Vector2(mid + 8, 0), Vector2(mid, -10)])
 		tag.draw_colored_polygon(pointer, col)
-		var ink := Color(0.28, 0.14, 0.05) if i == 2 else Color(0.99, 0.97, 0.93)
-		var tw := font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-		tag.draw_string(font, Vector2((tag.size.x - tw) * 0.5, tag.size.y * 0.70), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
 	else:
-		tag.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, tag.size), radius), Color(0.22, 0.13, 0.08, 0.92))
-		var dot_r := 5.0 * dp
-		var dot_at := Vector2(radius * 0.85, tag.size.y * 0.5)
-		tag.draw_circle(dot_at, dot_r, col)
-		tag.draw_string(font, Vector2(dot_at.x + dot_r + 6.0 * dp, tag.size.y * 0.70), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.96, 0.93, 0.88))
+		tag.draw_colored_polygon(WoodDraw.rounded(pill, radius), Color(0.22, 0.13, 0.08, 0.92))
+	var dot_r := tag.size.y * 0.16
+	var text_w := font.get_string_size(names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var text_x := (tag.size.x - text_w) * 0.5
+	if not on:
+		var content_w := dot_r * 2.0 + tag.size.y * 0.18 + text_w
+		var x := (tag.size.x - content_w) * 0.5
+		tag.draw_circle(Vector2(x + dot_r, tag.size.y * 0.5), dot_r, col)
+		text_x = x + dot_r * 2.0 + tag.size.y * 0.18
+	var ascent := font.get_ascent(font_size)
+	var text_h := font.get_height(font_size)
+	var baseline := (tag.size.y - text_h) * 0.5 + ascent
+	var ink := Color(0.28, 0.14, 0.05) if on and i == 2 else Color(0.98, 0.96, 0.92)
+	tag.draw_string(font, Vector2(text_x, baseline), names[i], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)
 
 
 func _draw_tray() -> void:

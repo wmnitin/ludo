@@ -180,7 +180,10 @@ func _draw() -> void:
 		return
 	var pulse := 0.28 + 0.22 * sin(_cue * 4.5)
 	var glow := Color(turn_color.r, turn_color.g, turn_color.b, pulse)
-	draw_circle(size * 0.5, size.y * 0.42, glow)
+	# The control extends above the felt. Keep the cue on the die, not over the name tags.
+	var felt_h := size.y / 1.7
+	var at := Vector2(size.x * 0.5, size.y - felt_h * 0.5)
+	draw_circle(at, felt_h * 0.42, glow)
 
 
 func _gui_input(event: InputEvent) -> void:

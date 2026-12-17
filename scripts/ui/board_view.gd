@@ -344,12 +344,51 @@ func _draw_highlights() -> void:
 		_hi.draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color(0.99, 0.96, 0.90))
 
 
+## About 10% larger than the painted table, limited so the frame stays on screen.
+const BOARD_ZOOM := 1.10
+const SCREEN_MARGIN := 8.0
+
+
+func zoom() -> float:
+	_layout_geometry()
+	var fit := minf(size.x / 1080.0, size.y / 1920.0)
+	if fit <= 0.001:
+		return 1.0
+	return _map_scale / fit
+
+
+func base_center(color: int) -> Vector2:
+	_layout_geometry()
+	var sum := Vector2.ZERO
+	var count := 0
+	var names := ["red", "green", "yellow", "blue"]
+	for slot in 4:
+		var key := "yard:%s:%d" % [names[color], slot]
+		if not _places.has(key):
+			continue
+		var p: Array = _places[key]
+		sum += _map(Vector2(float(p[0]), float(p[1])))
+		count += 1
+	if count == 0:
+		return size * 0.5
+	return sum / float(count)
+
+
+func frame_y(top: bool) -> float:
+	return corner("tl" if top else "bl").y
+
+
 func _layout_geometry() -> void:
 	if _table:
-		_map_scale = minf(size.x / 1080.0, size.y / 1920.0)
-		var fitted := Vector2(1080.0, 1920.0) * _map_scale
-		_map_origin = (size - fitted) * 0.5
-		_board_rect = Rect2(_map_origin, fitted)
+		var left_x := 37.577293664217
+		var right_x := 1042.4227023124695
+		var fit := minf(size.x / 1080.0, size.y / 1920.0)
+		var max_scale := (size.x - SCREEN_MARGIN * 2.0) / (right_x - left_x)
+		_map_scale = minf(fit * BOARD_ZOOM, max_scale)
+		var center_x := (left_x + right_x) * 0.5
+		_map_origin = Vector2(size.x * 0.5 - center_x * _map_scale, (size.y - 1920.0 * _map_scale) * 0.5)
+		_keep_tags_and_tray_on_screen()
+		_board_rect = Rect2(_map_origin, Vector2(1080.0, 1920.0) * _map_scale)
 		cell_size = _cell_span_design * _map_scale
 		return
 	var side := minf(size.x, size.y)
@@ -357,6 +396,22 @@ func _layout_geometry() -> void:
 	var scale := side / IMAGE_PX
 	_origin = _board_rect.position + GRID_ORIGIN * scale
 	cell_size = CELL_PX * scale
+
+
+func _keep_tags_and_tray_on_screen() -> void:
+	var dp := size.x / 411.43
+	var tag_h := 40.0 * dp
+	var gap := 12.0 * dp
+	var header := 56.0 * dp
+	var hint := 40.0 * dp
+	var board_top := 414.6884536743164
+	var tray_bottom := 1657.4875259399414
+	var tag_top := _map_origin.y + board_top * _map_scale - gap - tag_h
+	if tag_top < header:
+		_map_origin.y += header - tag_top
+	var tray_y := _map_origin.y + tray_bottom * _map_scale
+	if tray_y + hint > size.y - 8.0:
+		_map_origin.y -= tray_y + hint - (size.y - 8.0)
 
 
 func _map(design: Vector2) -> Vector2:

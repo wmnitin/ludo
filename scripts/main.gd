@@ -5,7 +5,9 @@ var screen: Control
 
 func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
-	if "--dice" in OS.get_cmdline_user_args():
+	if "--tags" in OS.get_cmdline_user_args():
+		_tag_shots()
+	elif "--dice" in OS.get_cmdline_user_args():
 		_dice_clip()
 	elif "--review" in OS.get_cmdline_user_args():
 		_review()
@@ -202,6 +204,48 @@ func _dice_clip() -> void:
 		live.present_turn(int(spec[0]))
 		await live.dice.animate_to(int(spec[1]), int(spec[2]))
 	get_tree().quit()
+
+
+func _tag_shots() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var out := "/opt/cursor/artifacts"
+	DirAccess.make_dir_recursive_absolute(out)
+	for wh in [Vector2i(1080, 2400)]:
+		DisplayServer.window_set_size(wh)
+		for _i in 3:
+			await get_tree().process_frame
+		var suffix := str(wh.y)
+		show_game(_review_green_state())
+		await _settle()
+		_measure_tags(screen as GameScreen, "green-" + suffix)
+		_snap_abs(out + "/review-green-%s.png" % suffix)
+		show_game(_review_move_state())
+		await _wait_highlights(screen as GameScreen)
+		_measure_tags(screen as GameScreen, "red-move-" + suffix)
+		_snap_abs(out + "/review-red-move-%s.png" % suffix)
+		var yellow := _demo_state()
+		yellow.current = 2
+		yellow.phase = MatchState.PHASE_ROLL
+		yellow.players[2].controller = "human_local"
+		show_game(yellow)
+		await _settle()
+		_measure_tags(screen as GameScreen, "yellow-" + suffix)
+		_snap_abs(out + "/review-yellow-%s.png" % suffix)
+		var board := (screen as GameScreen).board
+		print("board-zoom=", snapped(board.zoom(), 0.001), " h=", wh.y)
+		print("frame-left=", snapped(board.corner("bl").x, 0.1), " frame-right=", snapped(board.corner("br").x, 0.1), " view=", get_viewport_rect().size)
+	get_tree().quit()
+
+
+func _measure_tags(game: GameScreen, label: String) -> void:
+	var names := ["Red", "Green", "Yellow", "Blue"]
+	print("measure ", label)
+	var first: Vector2 = (game.get_node("Tag0") as Control).size
+	for i in 4:
+		var tag := game.get_node("Tag%d" % i) as Control
+		var base := game.board.base_center(i)
+		var tag_cx := tag.position.x + tag.size.x * 0.5
+		print("  ", names[i], " tag_cx=", snapped(tag_cx, 0.1), " base_cx=", snapped(base.x, 0.1), " dx=", snapped(tag_cx - base.x, 0.1), " size=", snapped(tag.size.x, 0.1), "x", snapped(tag.size.y, 0.1), " y=", snapped(tag.position.y, 0.1), " same=", tag.size.is_equal_approx(first))
 
 
 func _review_green_state() -> MatchState:
