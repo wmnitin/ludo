@@ -15,8 +15,8 @@ func _ready() -> void:
 		_shots()
 	elif "--v126" in OS.get_cmdline_user_args():
 		_v126()
-	elif "--fonts" in OS.get_cmdline_user_args():
-		_font_preview()
+	elif "--v127" in OS.get_cmdline_user_args():
+		_v127()
 	else:
 		show_menu()
 
@@ -547,48 +547,31 @@ func _save_clip_frame(dir: String, index: int) -> void:
 	image.save_png("%s/%04d.png" % [dir, index])
 
 
-func _load_preview_font(path: String, weight: int) -> Font:
-	var file := FontFile.new()
-	if file.load_dynamic_font(path) != OK:
-		push_error("font " + path)
-		return Session.ui_font()
-	if weight <= 0:
-		return file
-	var varied := FontVariation.new()
-	varied.base_font = file
-	varied.variation_opentype = {0x77676874: weight}
-	return varied
-
-
-func _font_preview() -> void:
+func _v127() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var out := "/opt/cursor/artifacts"
 	DirAccess.make_dir_recursive_absolute(out)
 	DisplayServer.window_set_size(Vector2i(1080, 2400))
 	for _i in 3:
 		await get_tree().process_frame
-	var fonts: Array = [
-		["fredoka", load("res://assets/fonts/Fredoka-Bold.ttf"), 0],
-		["nunito", "/tmp/fonts/Nunito-var.ttf", 800],
-		["baloo2", "/tmp/fonts/Baloo2-var.ttf", 800],
-		["poppins", "/tmp/fonts/Poppins-SemiBold.ttf", 0],
-		["lilita", "/tmp/fonts/LilitaOne-Regular.ttf", 0],
-	]
-	for spec in fonts:
-		var face: Font = spec[1] if spec[1] is Font else _load_preview_font(str(spec[1]), int(spec[2]))
-		Session.theme.ui_font = face
-		show_setup("vs")
-		var setup := screen as SetupScreen
-		setup.rows[0].mode = "human_local"
-		setup.rows[1].mode = "bot"
-		setup.rows[2].mode = "off"
-		setup.rows[3].mode = "human_local"
-		for row in setup.rows:
-			row.queue_redraw()
-		setup._sync_bars()
-		await _settle()
-		_snap_abs(out + "/fonts-%s-setup.png" % str(spec[0]))
-		show_game(_demo_state())
-		await _settle()
-		_snap_abs(out + "/fonts-%s-game.png" % str(spec[0]))
+	show_setup("vs")
+	var setup := screen as SetupScreen
+	setup.rows[0].mode = "human_local"
+	setup.rows[1].mode = "human_local"
+	setup.rows[2].mode = "off"
+	setup.rows[3].mode = "off"
+	setup.rows[0].player_name = "Red"
+	setup.rows[1].player_name = "Green"
+	setup.rows[2].player_name = "Yellow"
+	setup.rows[3].player_name = "Blue"
+	for row in setup.rows:
+		row.queue_redraw()
+	setup._sync_bars()
+	setup._refresh_hint()
+	await _settle()
+	_snap_abs(out + "/review-setup-127.png")
+	show_game(_two_player())
+	var game := screen as GameScreen
+	await _wait_highlights(game)
+	_snap_abs(out + "/review-game-127.png")
 	get_tree().quit()

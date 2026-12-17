@@ -69,10 +69,13 @@ func _draw() -> void:
 	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.22, 24, 34))
 	var name_col := _name_column()
-	var name_baseline := WoodDraw.baseline(font, name_size, Rect2(Vector2.ZERO, size))
-	var fitted := _ellipsis(font, player_name, name_size, name_col.size.x - 8.0)
-	WoodDraw.carved(self, font, Vector2(name_col.position.x, name_baseline), fitted, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	var seg := _segment_rect()
+	# The name lives in the gap between the pawn and the mode pill, and shares the pill's vertical centre.
+	var name_box := Rect2(name_col.position.x, seg.position.y, name_col.size.x, seg.size.y)
+	var fitted := _ellipsis(font, player_name, name_size, name_box.size.x - 8.0)
+	var text_w := font.get_string_size(fitted, HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x
+	var name_baseline := WoodDraw.baseline(font, name_size, name_box)
+	WoodDraw.carved(self, font, Vector2(name_box.position.x + (name_box.size.x - text_w) * 0.5, name_baseline), fitted, name_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 	WoodDraw.fill(self, seg, seg.size.y * 0.5, theme.walnut_deep)
 	var current := 0 if mode == "human_local" else (1 if mode == "bot" else 2)
 	var font_size := _segment_font_size(seg)
