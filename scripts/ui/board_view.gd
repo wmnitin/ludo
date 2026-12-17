@@ -42,10 +42,16 @@ var _board_tex: Texture2D
 var _shadow_tex: Texture2D
 var _pawn_tex: Array[Texture2D] = []
 var _hi: Control
+var _table := false
+var _places := {}
+var _meta := {}
+var _map_origin := Vector2.ZERO
+var _map_scale := 1.0
+var glow_color := -1
 
 
 func _process(_delta: float) -> void:
-	if not _highlight.is_empty():
+	if not _highlight.is_empty() or glow_color >= 0:
 		queue_redraw()
 		if _hi != null:
 			_hi.queue_redraw()
@@ -55,10 +61,16 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	clip_contents = false
-	_board_tex = load("res://assets/board3d/board-empty.png")
+	_load_table()
+	if _board_tex == null:
+		_board_tex = load("res://assets/board3d/board-empty.png")
 	_shadow_tex = load("res://assets/board3d/pawn-shadow.png")
 	for color_name in ["red", "green", "yellow", "blue"]:
-		_pawn_tex.append(load("res://assets/board3d/pawn-%s.png" % color_name))
+		var tilted := "res://assets/table/pawn-%s.png" % color_name
+		if ResourceLoader.exists(tilted):
+			_pawn_tex.append(load(tilted))
+		else:
+			_pawn_tex.append(load("res://assets/board3d/pawn-%s.png" % color_name))
 	for seat_i in 4:
 		for token_i in 4:
 			var pawn := PawnToken.new()
@@ -84,7 +96,50 @@ func pawn(seat_i: int, token_i: int) -> PawnToken:
 
 func solo_scale() -> float:
 	_layout_geometry()
+	if _table:
+		return 1.15 * cell_size / 500.0
 	return PAWN_WIDTH_CELLS * cell_size / BODY_PX
+
+
+func felt_rect() -> Rect2:
+	_layout_geometry()
+	if not _table or not _meta.has("felt"):
+		return Rect2(size * 0.3, size * 0.2)
+	var felt: Dictionary = _meta["felt"]
+	var tl: Array = felt["tl"]
+	var br: Array = felt["br"]
+	var a := _map(Vector2(float(tl[0]), float(tl[1])))
+	var b := _map(Vector2(float(br[0]), float(br[1])))
+	return Rect2(a, b - a)
+
+
+func corner(which: String) -> Vector2:
+	_layout_geometry()
+	if _table and _meta.has("board_corners"):
+		var pts: Dictionary = _meta["board_corners"]
+		if pts.has(which):
+			var p: Array = pts[which]
+			return _map(Vector2(float(p[0]), float(p[1])))
+	return size * 0.5
+
+
+func _load_table() -> void:
+	if not ResourceLoader.exists("res://assets/table/table.png"):
+		return
+	_board_tex = load("res://assets/table/table.png")
+	var file := FileAccess.open("res://assets/table/places.json", FileAccess.READ)
+	if file == null:
+		return
+	var parsed = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary and (parsed as Dictionary).has("cells"):
+		_meta = parsed
+		_places = (parsed as Dictionary)["cells"]
+		_table = true
+		if _meta.has("cell_span"):
+			_cell_span_design = float(_meta["cell_span"])
+
+
+var _cell_span_design := 48.0
 
 
 func sync(state: MatchState, selectable: Dictionary) -> void:
@@ -212,11 +267,41 @@ func _draw() -> void:
 	if _board_tex == null or size.x < 20.0:
 		return
 	_layout_geometry()
-	var drop := Rect2(_board_rect.position + Vector2(0, _board_rect.size.y * 0.012), _board_rect.size)
-	draw_texture_rect(_board_tex, drop, false, Color(0, 0, 0, 0.35))
-	draw_texture_rect(_board_tex, _board_rect, false)
+	if _table:
+		draw_texture_rect(_board_tex, _board_rect, false)
+		_draw_turn_glow()
+	else:
+		var drop := Rect2(_board_rect.position + Vector2(0, _board_rect.size.y * 0.012), _board_rect.size)
+		draw_texture_rect(_board_tex, drop, false, Color(0, 0, 0, 0.35))
+		draw_texture_rect(_board_tex, _board_rect, false)
 	if not _highlight.is_empty() and _hi != null:
 		_hi.queue_redraw()
+
+
+func _draw_turn_glow() -> void:
+	if glow_color < 0:
+		return
+	var box := _yard_box(glow_color)
+	if box.size.x < 4.0:
+		return
+	var pulse := 0.35 + 0.25 * sin(float(Time.get_ticks_msec()) / 280.0)
+	var cols := [Color("cc2b23"), Color("2b913d"), Color("f2b719"), Color("2860c6")]
+	var tint: Color = cols[clampi(glow_color, 0, 3)]
+	draw_rect(box.grow(10.0), Color(tint.r, tint.g, tint.b, 0.16 * pulse))
+	draw_rect(box, Color(tint.r, tint.g, tint.b, 0.10 + 0.08 * pulse))
+	var bob := sin(float(Time.get_ticks_msec()) / 220.0) * 8.0
+	var tip := Vector2(box.position.x + box.size.x * 0.5, box.position.y - 18.0 + bob)
+	var arrow := PackedVector2Array([
+		tip + Vector2(0, 26),
+		tip + Vector2(-16, 0),
+		tip + Vector2(-6, 0),
+		tip + Vector2(-6, -22),
+		tip + Vector2(6, -22),
+		tip + Vector2(6, 0),
+		tip + Vector2(16, 0),
+	])
+	draw_colored_polygon(arrow, tint)
+	draw_polyline(arrow + PackedVector2Array([arrow[0]]), Color(1, 1, 1, 0.85), 2.0, true)
 
 
 func _draw_highlights() -> void:
@@ -246,6 +331,13 @@ func _draw_highlights() -> void:
 
 
 func _layout_geometry() -> void:
+	if _table:
+		_map_scale = minf(size.x / 1080.0, size.y / 1920.0)
+		var fitted := Vector2(1080.0, 1920.0) * _map_scale
+		_map_origin = (size - fitted) * 0.5
+		_board_rect = Rect2(_map_origin, fitted)
+		cell_size = _cell_span_design * _map_scale
+		return
 	var side := minf(size.x, size.y)
 	_board_rect = Rect2((size.x - side) * 0.5, (size.y - side) * 0.5, side, side)
 	var scale := side / IMAGE_PX
@@ -253,7 +345,47 @@ func _layout_geometry() -> void:
 	cell_size = CELL_PX * scale
 
 
+func _map(design: Vector2) -> Vector2:
+	return _map_origin + design * _map_scale
+
+
+func _place_key(color: int, progress: int, slot: int) -> String:
+	if progress < 0:
+		var names := ["red", "green", "yellow", "blue"]
+		return "yard:%s:%d" % [names[color], slot]
+	if progress <= BoardGeometry.LAST_TRACK:
+		var cell := BoardGeometry.track_cell(color, progress)
+		return "%d,%d" % [cell.x, cell.y]
+	if progress < BoardGeometry.FINISH:
+		var home := BoardGeometry.home_cell(color, progress)
+		return "%d,%d" % [home.x, home.y]
+	return ["c6.3,7", "c7,6.3", "c7.7,7", "c7,7.7"][color]
+
+
+func _yard_box(color: int) -> Rect2:
+	var min_p := Vector2(99999, 99999)
+	var max_p := Vector2(-99999, -99999)
+	var found := false
+	for slot in 4:
+		var key := "yard:%s:%d" % [["red", "green", "yellow", "blue"][color], slot]
+		if not _places.has(key):
+			continue
+		var p: Array = _places[key]
+		var at := _map(Vector2(float(p[0]), float(p[1])))
+		min_p = min_p.min(at)
+		max_p = max_p.max(at)
+		found = true
+	if not found:
+		return Rect2()
+	return Rect2(min_p, max_p - min_p).grow(cell_size * 0.9)
+
+
 func _anchor_point(color: int, progress: int, slot: int, dx_cells: float) -> Vector2:
+	if _table:
+		var key := _place_key(color, progress, slot)
+		if _places.has(key):
+			var p: Array = _places[key]
+			return _map(Vector2(float(p[0]), float(p[1]))) + Vector2(dx_cells, 0.0) * cell_size
 	var center: Vector2
 	var dy: float
 	if progress < 0:
@@ -329,6 +461,11 @@ func _cell_key(color: int, progress: int) -> String:
 
 
 func _center_of(cell: Vector2i) -> Vector2:
+	if _table:
+		var key := "%d,%d" % [cell.x, cell.y]
+		if _places.has(key):
+			var p: Array = _places[key]
+			return _map(Vector2(float(p[0]), float(p[1])))
 	return _origin + (Vector2(cell) + Vector2(0.5, 0.5)) * cell_size
 
 

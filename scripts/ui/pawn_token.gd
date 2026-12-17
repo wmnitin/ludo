@@ -17,6 +17,7 @@ var badge_radius := 16.0
 var tex: Texture2D
 var shadow_tex: Texture2D
 var _px := 0.16
+var _anchor := ANCHOR_PX
 
 
 func _ready() -> void:
@@ -27,17 +28,24 @@ func _ready() -> void:
 
 func apply_scale(px_per_image: float) -> void:
 	_px = px_per_image
-	size = IMAGE_SIZE * px_per_image
-	pivot_offset = ANCHOR_PX * px_per_image
+	var tex_size := IMAGE_SIZE
+	if tex != null:
+		tex_size = tex.get_size()
+	size = tex_size * px_per_image
+	if tex_size.y > 1200.0:
+		_anchor = ANCHOR_PX
+	else:
+		_anchor = Vector2(tex_size.x * 0.5, tex_size.y * 0.93)
+	pivot_offset = _anchor * px_per_image
 
 
 ## `anchor` is the base-centre contact point, in parent pixels.
 func place_at(anchor: Vector2) -> void:
-	position = anchor - ANCHOR_PX * _px
+	position = anchor - _anchor * _px
 
 
 func anchor_point() -> Vector2:
-	return position + ANCHOR_PX * _px
+	return position + _anchor * _px
 
 
 func _process(_delta: float) -> void:
@@ -46,7 +54,7 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var anchor := ANCHOR_PX * _px
+	var anchor := _anchor * _px
 	if shadow_tex != null:
 		var shadow_size := SHADOW_SIZE * _px
 		draw_texture_rect(shadow_tex, Rect2(anchor - shadow_size * 0.5, shadow_size), false)

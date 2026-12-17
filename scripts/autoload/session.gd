@@ -86,11 +86,11 @@ func pulse(kind: String) -> void:
 func step_time() -> float:
 	match int(settings.get("speed", 1)):
 		0:
-			return 0.2
+			return 0.12
 		2:
-			return 0.065
+			return 0.04
 		_:
-			return 0.115
+			return 0.07
 
 
 func save_match(state: MatchState) -> void:

@@ -26,7 +26,7 @@ func _gui_input(event: InputEvent) -> void:
 				index = i
 		mode = ["human_local", "bot", "off"][index]
 	elif event.position.x < seg.position.x:
-		player_name = Names.cycle(player_name, 1)
+		return
 	else:
 		return
 	if Session.audio != null:
@@ -37,8 +37,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _name_column() -> Rect2:
-	var avatar := size.y * 0.62
-	var left := 12.0 + size.y * 0.42 + 8.0 + avatar + 14.0
+	var left := 12.0 + size.y * 0.42 + 22.0
 	var col_w := clampf(size.x * 0.16, 108.0, 168.0)
 	var max_col := size.x - left - size.x * 0.46 - 36.0
 	col_w = minf(col_w, maxf(88.0, max_col))
@@ -60,10 +59,6 @@ func _draw() -> void:
 	var pawn_rect := Rect2(12, 6, size.y * 0.42, size.y - 12)
 	if theme.pawn_textures.size() > seat_index and theme.pawn_textures[seat_index] != null:
 		draw_texture_rect(theme.pawn_textures[seat_index], pawn_rect, false)
-	var avatar := size.y * 0.62
-	var avatar_rect := Rect2(pawn_rect.end.x + 8, (size.y - avatar) * 0.5, avatar, avatar)
-	if theme.avatar_textures.size() > seat_index and theme.avatar_textures[seat_index] != null:
-		WoodDraw.portrait(self, avatar_rect, theme.avatar_textures[seat_index], theme)
 	var font := Session.ui_font()
 	var name_size := int(clampf(size.y * 0.22, 24, 34))
 	var name_col := _name_column()

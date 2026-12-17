@@ -133,6 +133,22 @@ func _review() -> void:
 	show_setup("vs")
 	await _settle()
 	_snap_abs(out + "/review-setup.png")
+	show_game(_review_green_state())
+	for _i in 8:
+		await get_tree().process_frame
+	await _settle()
+	_snap_abs(out + "/review-green.png")
+	var green_game := screen as GameScreen
+	print("tap-ready armed=", green_game.dice.armed, " awaiting=", green_game._awaiting_roll)
+	green_game._on_dice()
+	var spun := false
+	for _i in 20:
+		await get_tree().process_frame
+		if green_game.dice._spinning:
+			spun = true
+	while green_game.dice._spinning:
+		await get_tree().process_frame
+	print("after-tap phase=", green_game.state.phase, " roll=", green_game.state.roll, " face=", green_game.dice.face, " spun=", spun)
 	var game := _review_move_state()
 	show_game(game)
 	for _i in 10:
@@ -171,6 +187,14 @@ func _review() -> void:
 	live.dice.set_turn_color(Color("f2b719"))
 	await live.dice.animate_to(5)
 	get_tree().quit()
+
+
+func _review_green_state() -> MatchState:
+	var state := _demo_state()
+	state.current = 1
+	state.phase = MatchState.PHASE_ROLL
+	state.players[1].controller = "human_local"
+	return state
 
 
 func _review_move_state() -> MatchState:

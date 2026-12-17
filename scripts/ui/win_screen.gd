@@ -135,15 +135,13 @@ func _draw_hero() -> void:
 		return
 	var winner: MatchState.Seat = state.players[state.ranks[0]]
 	var avatar := minf(hero.size.y * 0.42, 280.0)
-	if theme.avatar_textures.size() > winner.avatar and theme.avatar_textures[winner.avatar] != null:
-		WoodDraw.portrait(hero, Rect2(36, 28, avatar, avatar), theme.avatar_textures[winner.avatar], theme)
 	if theme.pawn_textures.size() > winner.color and theme.pawn_textures[winner.color] != null:
-		var ph := minf(hero.size.y * 0.55, 320.0)
-		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(hero.size.x - ph * 0.52 - 36, 24, ph * 0.48, ph), false)
+		var ph := minf(hero.size.y * 0.62, 340.0)
+		hero.draw_texture_rect(theme.pawn_textures[winner.color], Rect2(36, 24, ph * 0.5, ph), false)
 	var crown_w := 68.0
 	_crown(hero, Vector2(hero.size.x * 0.5, 20.0 + crown_w * 0.55), crown_w)
 	var font := Session.ui_font()
-	var title := "%s wins!" % winner.name
+	var title := "%s wins!" % ["Red", "Green", "Yellow", "Blue"][clampi(winner.color, 0, 3)]
 	var font_size := 68
 	var text_size := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 	var pos := Vector2((hero.size.x - text_size.x) * 0.5, 36.0 + avatar + font_size * 0.95)
@@ -165,7 +163,7 @@ func _draw_places() -> void:
 		var rect := Rect2(0, float(place) * (row_h + gap), places.size.x, row_h)
 		WoodDraw.panel(places, rect, minf(18.0, row_h * 0.35), theme, false)
 		var tag := "Computer" if seat.controller == "bot" else ""
-		var line := "%d    %s" % [place + 1, seat.name]
+		var line := "%d    %s" % [place + 1, ["Red", "Green", "Yellow", "Blue"][clampi(seat.color, 0, 3)]]
 		var baseline := rect.position.y + (row_h + font.get_ascent(font_size) + font.get_descent(font_size)) * 0.5
 		WoodDraw.carved(places, font, Vector2(28, baseline), line, font_size, theme.text_cream, Color(theme.walnut_deep, 0.95))
 		if tag != "":

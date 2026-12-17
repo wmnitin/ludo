@@ -91,11 +91,6 @@ func _build() -> void:
 	if Session.theme != null:
 		_rule.add_theme_color_override("font_color", Session.theme.walnut_dark)
 	add_child(_rule)
-	for i in 4:
-		var card := PlayerCard.new()
-		card.seat_index = i
-		add_child(card)
-		cards.append(card)
 	board = BoardView.new()
 	board.token_pressed.connect(_on_token)
 	add_child(board)
@@ -112,14 +107,32 @@ func _build() -> void:
 	undo.visible = false
 	undo.pressed.connect(_undo_move)
 	add_child(undo)
-	var tray := Control.new()
-	tray.name = "Tray"
-	tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tray.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_tray_tex = load("res://assets/board3d/die-tray.png")
-	tray.draw.connect(_draw_tray)
-	add_child(tray)
-	move_child(tray, dice.get_index())
+	var hint := Label.new()
+	hint.name = "Hint"
+	hint.text = "Tap the dice to roll"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 28)
+	hint.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+	add_child(hint)
+	for i in 4:
+		var tag := Panel.new()
+		tag.name = "Tag%d" % i
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var label := Label.new()
+		label.name = "Text"
+		label.text = ["Red", "Green", "Yellow", "Blue"][i]
+		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 28)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		tag.add_child(label)
+		add_child(tag)
+	for node_name in ["Bar", "Pause", "Help", "Title", "Hint"]:
+		var front := get_node(node_name)
+		move_child(front, get_child_count() - 1)
+	for i in 4:
+		move_child(get_node("Tag%d" % i), get_child_count() - 1)
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.name = "OverlayLayer"
 	_ui_layer.layer = 30
@@ -213,16 +226,8 @@ func _layout() -> void:
 	var bottom_inset := maxf(inset.w, margin * 0.5)
 	var width := vp.x - left - right
 	var gap := 8.0 * vp.x / 411.43
-	var header_h := maxf(touch, clampf(vp.y * 0.044, 62.0, 96.0))
-	var avail_h := vp.y - top - bottom_inset
-	var plate := (width - gap * 2.0) / 3.2
-	var board_s := width
-	var block := header_h + gap * 3.0 + plate * 2.0 + board_s
-	if block > avail_h:
-		board_s = maxf(280.0, avail_h - header_h - gap * 3.0 - plate * 2.0)
-		plate = minf(plate, (board_s - gap * 2.0) / 3.2)
-		block = header_h + gap * 3.0 + plate * 2.0 + board_s
-	var y := top + maxf(0.0, (avail_h - block) * 0.5)
+	var header_h := touch
+	var y := top
 	var bar: Control = get_node("Bar")
 	bar.position = Vector2(left, y)
 	bar.size = Vector2(width, header_h)
@@ -240,32 +245,21 @@ func _layout() -> void:
 	title.position = bar.position + Vector2(pause_s + chip, 0)
 	title.size = Vector2(width - pause_s * 2.0 - chip - 12.0, header_h)
 	_fit_banner()
-	y += header_h + gap
-	var board_x := left + (width - board_s) * 0.5
-	cards[0].position = Vector2(board_x, y)
-	cards[0].size = Vector2(plate, plate)
-	cards[1].position = Vector2(board_x + board_s - plate, y)
-	cards[1].size = cards[0].size
-	y += plate + gap
-	board.position = Vector2(board_x, y)
-	board.size = Vector2(board_s, board_s)
-	y += board_s + gap
-	cards[3].position = Vector2(board_x, y)
-	cards[3].size = Vector2(plate, plate)
-	cards[2].position = Vector2(board_x + board_s - plate, y)
-	cards[2].size = cards[3].size
-	var tray: Control = get_node("Tray")
-	tray.size = Vector2(plate, plate)
-	tray.position = Vector2(board_x + (board_s - plate) * 0.5, y)
-	dice.size = Vector2(plate, plate)
-	dice.position = tray.position
-	var react := plate * 1.22
-	_reaction.size = Vector2(react, react)
-	_reaction.position = tray.position + (tray.size - _reaction.size) * 0.5
+	board.position = Vector2.ZERO
+	board.size = vp
+	var felt := board.felt_rect()
+	dice.size = felt.size
+	dice.position = felt.position
+	var hint: Control = get_node("Hint")
+	hint.position = Vector2(left, minf(felt.end.y + 52.0, vp.y - touch))
+	hint.size = Vector2(width, touch * 0.7)
+	var react_w := minf(width * 0.72, felt.size.x * 1.35)
+	_reaction.size = Vector2(react_w, react_w * 0.72)
+	_reaction.position = Vector2((vp.x - react_w) * 0.5, felt.position.y - _reaction.size.y * 0.72)
 	var undo: Control = get_node("Undo")
-	undo.size = Vector2(plate * 0.7, touch * 0.75)
-	undo.position = tray.position + Vector2((plate - undo.size.x) * 0.5, -undo.size.y - 4.0)
-	tray.queue_redraw()
+	undo.size = Vector2(touch * 2.2, touch * 0.85)
+	undo.position = Vector2(felt.position.x, felt.position.y - undo.size.y - 8.0)
+	_layout_tags(touch)
 	_layout_overlay("Pass")
 	_layout_overlay("PauseOverlay")
 	if state != null:
@@ -313,11 +307,52 @@ func _draw_bar() -> void:
 	var bar: Control = get_node("Bar")
 	if Session.theme == null:
 		return
-	WoodDraw.panel(bar, Rect2(Vector2.ZERO, bar.size), bar.size.y * 0.42, Session.theme, false, Color(0.62, 0.42, 0.24, 0.28))
-	var chip_r := minf(13.0, bar.size.y * 0.2)
-	var chip_at := Vector2(_pause_w + 22.0, bar.size.y * 0.5)
-	bar.draw_circle(chip_at, chip_r + 2.0, Color(0.16, 0.08, 0.04, 0.55))
+	bar.draw_colored_polygon(WoodDraw.rounded(Rect2(Vector2.ZERO, bar.size), bar.size.y * 0.5), Color(0.29, 0.16, 0.09))
+	var chip_r := minf(9.0, bar.size.y * 0.16)
+	var chip_at := Vector2(_pause_w + 18.0, bar.size.y * 0.5)
+	bar.draw_circle(chip_at, chip_r + 2.0, Color(0.1, 0.05, 0.03, 0.8))
 	bar.draw_circle(chip_at, chip_r, _banner_color)
+
+
+func _layout_tags(touch: float) -> void:
+	var names := ["Red", "Green", "Yellow", "Blue"]
+	var cols := [Color("cc2b23"), Color("2b913d"), Color("f2b719"), Color("2860c6")]
+	var anchors := ["tl", "tr", "br", "bl"]
+	var active := -1
+	if state != null:
+		active = state.current_seat().color
+	for i in 4:
+		var tag: Panel = get_node("Tag%d" % i)
+		var at := board.corner(anchors[i])
+		var w := touch * 2.1
+		var h := touch * 0.72
+		var pos := at
+		if i == 0:
+			pos += Vector2(18, -h - 10)
+		elif i == 1:
+			pos += Vector2(-w - 18, -h - 10)
+		elif i == 2:
+			pos += Vector2(-w - 18, 16)
+		else:
+			pos += Vector2(18, 16)
+		tag.position = pos
+		tag.size = Vector2(w, h)
+		var on := i == active
+		var style := StyleBoxFlat.new()
+		style.bg_color = cols[i] if on else Color(0.24, 0.15, 0.1, 0.88)
+		style.corner_radius_top_left = int(h * 0.5)
+		style.corner_radius_top_right = int(h * 0.5)
+		style.corner_radius_bottom_left = int(h * 0.5)
+		style.corner_radius_bottom_right = int(h * 0.5)
+		if on:
+			style.border_color = Color(1, 1, 1, 0.8)
+			style.set_border_width_all(3)
+		tag.add_theme_stylebox_override("panel", style)
+		var text: Label = tag.get_node("Text")
+		text.text = names[i]
+		var ink := Color(0.24, 0.13, 0.05) if i == 2 and on else Color(0.99, 0.97, 0.92)
+		text.add_theme_color_override("font_color", ink)
+		tag.modulate = Color(1, 1, 1, 1.0 if on else 0.78)
 
 
 func _draw_tray() -> void:
@@ -347,7 +382,7 @@ func _turn(gen: int) -> void:
 		return
 	var seat: MatchState.Seat = state.current_seat()
 	if seat.controller == "bot" and state.phase == MatchState.PHASE_ROLL:
-		_banner("%s is thinking…" % seat.name, Session.theme.color_of(seat.color) if Session.theme != null else Color.WHITE)
+		_banner("%s is thinking…" % _color_name(seat), _die_color(seat.color))
 		await _pause(randf_range(0.55, 1.2), gen)
 		if gen != _gen:
 			return
@@ -357,7 +392,7 @@ func _turn(gen: int) -> void:
 		else:
 			_awaiting_roll = true
 			dice.armed = true
-			_banner("Your turn, %s — tap the dice" % seat.name, Session.theme.color_of(seat.color) if Session.theme != null else Color.WHITE)
+			_banner("%s's turn — tap the dice" % _color_name(seat), _die_color(seat.color))
 		return
 	if state.phase == MatchState.PHASE_MOVE:
 		_do_move(gen)
@@ -444,7 +479,7 @@ func _do_move(gen: int) -> void:
 	_controller.move_ready.connect(_on_choice)
 	if seat.controller == "bot":
 		var think := Session.step_time() * (1.5 if _legal.size() == 1 else 2.4)
-		_banner("%s is choosing…" % seat.name, Session.theme.color_of(seat.color) if Session.theme != null else Color.WHITE)
+		_banner("%s is choosing…" % _color_name(seat), _die_color(seat.color))
 		await _pause(think, gen)
 		if not is_instance_valid(self) or gen != _gen:
 			return
@@ -584,7 +619,8 @@ func _refresh() -> void:
 	var seat: MatchState.Seat = state.current_seat()
 	if Session.theme != null:
 		dice.set_turn_color(_die_color(seat.color))
-		_banner(_banner_for(seat), Session.theme.color_of(seat.color))
+		_banner(_banner_for(seat), _die_color(seat.color))
+		board.glow_color = seat.color
 	var undo: Control = get_node("Undo")
 	undo.visible = not _undo.is_empty() and _humans() >= 2 and state.phase == MatchState.PHASE_ROLL
 	_rule.text = "Out on a 6" if state.rules.leave_base == RulesConfig.SIX_ONLY else "Out on 1 or 6"
@@ -669,8 +705,20 @@ func _buzz(ms: int) -> void:
 func _input(event: InputEvent) -> void:
 	if _paused or state == null:
 		return
-	if event is InputEventMouseButton and event.pressed and state.current_seat().controller == "bot":
+	var tap := false
+	if event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
+		tap = true
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		tap = true
+	if not tap:
+		return
+	if state.current_seat().controller == "bot":
 		_skip = true
+		return
+	var at := (event as InputEventMouse).position if event is InputEventMouse else (event as InputEventScreenTouch).position
+	if _awaiting_roll and (dice.get_global_rect().has_point(at) or board.felt_rect().has_point(at)):
+		_on_dice()
+		get_viewport().set_input_as_handled()
 
 
 func _banner(text: String, color: Color) -> void:
@@ -701,10 +749,14 @@ func _fit_banner() -> void:
 
 func _banner_for(seat: MatchState.Seat) -> String:
 	if state.phase == MatchState.PHASE_ROLL and seat.controller == "human_local":
-		return "Your turn, %s — tap the dice" % seat.name
+		return "%s's turn — tap the dice" % _color_name(seat)
 	if state.phase == MatchState.PHASE_MOVE and seat.controller == "human_local":
 		return "Rolled %d — tap a glowing pawn" % state.roll
-	return "%s's turn" % seat.name
+	return "%s's turn" % _color_name(seat)
+
+
+func _color_name(seat: MatchState.Seat) -> String:
+	return ["Red", "Green", "Yellow", "Blue"][clampi(seat.color, 0, 3)]
 
 
 func _die_color(color_i: int) -> Color:

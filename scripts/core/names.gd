@@ -5,7 +5,7 @@ extends RefCounted
 ## always adds a visible "Computer" label so they are not presented as people
 ## you are playing online.
 
-const DEFAULTS: Array[String] = ["Mia", "Leo", "Finn", "Zoe"]
+const DEFAULTS: Array[String] = ["Red", "Green", "Yellow", "Blue"]
 
 const POOL: Array[String] = [
 	"Mia", "Leo", "Finn", "Zoe",
